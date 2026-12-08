@@ -1303,7 +1303,7 @@ class Equations:
     any other quantities, such as a save hook's outputs.
 
     A model's :meth:`~discoeb.Model.build` returns its ``Equations``, and
-    :func:`~discoeb.joint_model` adds the recombination block and builds
+    :func:`~discoeb.joint_model` keeps its recombination component and builds
     with ``time="a"`` and ``clock="a_prime"``, so every solve integrates in
     the scale factor::
 

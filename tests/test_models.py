@@ -30,6 +30,7 @@ from sweep import (
 )
 
 from discoeb.components.gravity import H100_SQ
+from discoeb.components.recfast import RECFAST
 from discoeb.components.species import DarkEnergy, MassiveNeutrinos
 from discoeb.models import LCDM
 
@@ -94,7 +95,9 @@ def test_models_derive_from_each_other():
         CosmologicalConstant
     )
     # a model among the bases stands for its components
-    assert LCDM_MNU.components == (*LCDM.components, MassiveNeutrinos)
+    # and the recombination code stays last
+    assert LCDM.components[-1] is RECFAST
+    assert LCDM_MNU.components == (*LCDM.components[:-1], MassiveNeutrinos, RECFAST)
     assert issubclass(LCDM_MNU, LCDM) and LCDM_MNU.name == "LCDM+mnu"
     assert LCDM.with_settings(LMAX_G=20).setting("LMAX_G") == 20
     assert LCDM.with_settings(LMAX_G=20) is LCDM.with_settings(LMAX_G=20)
@@ -110,6 +113,30 @@ def test_models_derive_from_each_other():
         """A class keyword sets a setting."""
 
     assert Coarse.setting("LMAX_G") == 10 and Coarse.components == LCDM.components
+
+
+def test_the_recombination_code_is_a_component():
+    """A model lists its recombination code, swaps it like any component, and a solve needs one."""
+
+    from discoeb import joint_model
+    from discoeb.components.recombination import Recombination
+    from discoeb.models import LCDM
+
+    assert LCDM.has(Recombination) and "z_re" in LCDM.parameter_keys()
+    assert "tau" in joint_model(LCDM).states
+    # on the host the perturbations stand without it, in conformal time
+    assert "tau" not in LCDM.build().states
+
+    class Other(RECFAST):
+        """Another recombination code."""
+
+    swapped = LCDM.swap(RECFAST, Other, name="LCDM-other")
+    assert swapped.components[-1] is Other and "z_re" in swapped.parameter_keys()
+
+    bare = LCDM.remove(RECFAST, name="LCDM-bare")
+    assert not bare.has(Recombination) and "z_re" not in bare.parameter_keys()
+    with pytest.raises(ValueError, match="no recombination component"):
+        joint_model(bare)
 
 
 BASE_COSMOLOGY = dict(

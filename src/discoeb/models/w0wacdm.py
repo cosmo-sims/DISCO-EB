@@ -9,6 +9,7 @@ from ..components.gravity import (
     Metric,
 )
 from ..components.interactions import ThomsonScattering
+from ..components.recfast import RECFAST
 from ..components.species import (
     Baryons,
     ColdDarkMatter,
@@ -36,6 +37,7 @@ class W0WACDM(
     MasslessNeutrinos,
     DarkEnergy,
     ThomsonScattering,
+    RECFAST,
     name="w0waCDM",
 ):
     """LCDM with a perturbed dark-energy fluid in place of the cosmological constant.

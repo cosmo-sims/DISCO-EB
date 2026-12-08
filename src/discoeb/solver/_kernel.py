@@ -22,8 +22,12 @@ import jax.numpy as jnp
 import numpy as np
 
 from ..components._component import Equations, _compile, parameter_values
-from ..components.recombination import REIO_ERROR_WEIGHT, THERMO_ERROR_WEIGHT
-from ..models._model import RECOMBINATION, Model, _model_of
+from ..components.recombination import (
+    REIO_ERROR_WEIGHT,
+    THERMO_ERROR_WEIGHT,
+    Recombination,
+)
+from ..models._model import Model, _model_of
 
 A_START = 2.0e-7
 """The scale factor where every trajectory starts, deep in radiation
@@ -125,15 +129,17 @@ Seven exhaust it."""
 
 
 def joint_model(model: type[Model], extra=()) -> Equations:
-    """Return the components of ``model`` with the recombination code (:data:`~discoeb.models._model.RECOMBINATION`) appended.
+    """Return the equations of ``model`` with its recombination component, as a solve integrates them.
 
-    The recombination states come after the perturbations', so the
+    The background states come after the perturbations', so the
     perturbation state keeps the indices of :meth:`Model.state_names
     <discoeb.models.Model.state_names>`. The thermal states (the conformal
     time, the optical depth and RECFAST's ``x_H``, ``x_He`` and ``T_m``)
     are the last columns of every history, at ``model.index["tau"]`` and so
-    on. ``extra`` lists component classes to append after them (the
-    line-of-sight sources). The joint model integrates in the scale factor:
+    on. ``extra`` lists component classes to append (the line-of-sight
+    sources). A model without a
+    :class:`~discoeb.components.recombination.Recombination` component
+    raises ``ValueError``. The joint model integrates in the scale factor:
     its time is ``a`` and its clock ``a_prime = a'``, the rate of ``a`` in the
     conformal time the components write their rates in. Every cosmology
     then runs from :data:`A_START` to 1, and since ``a`` grows as ``tau``
@@ -146,12 +152,19 @@ def joint_model(model: type[Model], extra=()) -> Equations:
 
 @functools.lru_cache(maxsize=None)
 def _joint_model(cosmology_model: type[Model], extra) -> Equations:
+    if not cosmology_model.has(Recombination):
+        raise ValueError(
+            f"{cosmology_model.name} has no recombination component: a solve "
+            "needs one, such as RECFAST"
+        )
+
     def build(last=()):
         return cosmology_model.build(
-            extra=[RECOMBINATION(), *(cls() for cls in extra)],
+            extra=[cls() for cls in extra],
             time="a",
             clock="a_prime",
             last=last,
+            recombination=True,
         )
 
     # modax lays the two blocks out one after the other, the perturbations

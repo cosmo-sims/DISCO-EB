@@ -9,6 +9,7 @@ from ..components.gravity import (
     Metric,
 )
 from ..components.interactions import ThomsonScattering
+from ..components.recfast import RECFAST
 from ..components.species import (
     Baryons,
     ColdDarkMatter,
@@ -36,6 +37,7 @@ class LCDM(
     MasslessNeutrinos,
     CosmologicalConstant,
     ThomsonScattering,
+    RECFAST,
 ):
     """LCDM with massless neutrinos.
 

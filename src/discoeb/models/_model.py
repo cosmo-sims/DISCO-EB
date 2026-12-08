@@ -31,31 +31,29 @@ from ..components._component import (
     parameter_values,
 )
 from ..components.gravity import H100
-from ..components.recfast import RECFAST
 from ..components.recombination import Recombination
 
 __all__ = ["Model"]
 
-RECOMBINATION: type[Recombination] = RECFAST
-"""The recombination code every solve appends (:func:`~discoeb.joint_model`)."""
 
-
-class Model(Recombination):
+class Model(Component):
     """A cosmological model. Its instances are cosmologies.
 
     A model lists its components as bases, in state order, after ``Model``
     or after a model whose components it extends::
 
-        class LCDM(Model, Background, ..., ThomsonScattering): ...
+        class LCDM(Model, Background, ..., ThomsonScattering, RECFAST): ...
         class LCDM_MNU(LCDM, MassiveNeutrinos): ...
 
     The parameters the components declare are the keyword arguments of its
     constructor. They are required if there is no default. A type
     checker reads them off the declarations (the ``dataclass_transform`` on
     :class:`~discoeb.components._component.Component`), and ``help``, IPython and the
-    class docstring list them. Every model has the recombination block
-    (:data:`RECOMBINATION`), whose ``z_re`` it inherits from
-    :class:`~discoeb.components.recombination.Recombination`.
+    class docstring list them. The recombination code is a component like
+    the others (:class:`~discoeb.components.recfast.RECFAST`, a
+    :class:`~discoeb.components.recombination.Recombination`), so a model
+    replaces it with :meth:`swap`, and a solve needs one. It is the last of
+    :attr:`components` wherever the bases list it.
 
     Class keywords set component settings, ``class Coarse(LCDM, LMAX_G=10)``,
     and ``name=`` the name errors use. A setting a model leaves out takes the
@@ -96,7 +94,11 @@ class Model(Recombination):
             else:
                 components.append(base)
         cls.name = name or cls.__name__
-        cls.components = tuple(dict.fromkeys(components))
+        # The recombination code goes last wherever a model lists it, so its
+        # states and parameters stay the last of a model derived from another.
+        components = list(dict.fromkeys(components))
+        components.sort(key=lambda c: issubclass(c, Recombination))
+        cls.components = tuple(components)
         cls.settings = tuple(sorted({**inherited, **settings}.items()))
         known = {n for c in cls.components for n in c.setting_names()}
         unknown = sorted(dict(cls.settings).keys() - known)
@@ -325,19 +327,27 @@ class Model(Recombination):
         time: str = "tau",
         clock: str | None = None,
         last=(),
+        recombination: bool = False,
     ) -> Equations:
         """Return the component :class:`~discoeb.components._component.Equations` of this cosmological model.
 
-        ``thermal_history``, put first, stands in for the recombination block
-        on the host by providing ``a``, ``opacity`` and ``cs2`` (a test's
-        constant history). The solve appends :data:`RECOMBINATION` instead
-        (:func:`~discoeb.joint_model`). Without either the model still
-        gives the state layout, the initial conditions and the sparsity
-        pattern. ``extra`` lists component instances to append (the
-        line-of-sight sources of DISCO-CMB).
+        The model's recombination component integrates the conformal time
+        as a state, so it runs only where the time is the scale factor:
+        ``recombination=True`` keeps it (:func:`~discoeb.joint_model`).
+        Otherwise it is left out and the equations are the perturbations'
+        in conformal time. ``thermal_history``, put first, then stands in
+        for it on the host by providing ``a``, ``opacity`` and ``cs2`` (a
+        test's constant history). Without either the model still gives the
+        state layout, the initial conditions and the sparsity pattern.
+        ``extra`` lists component instances to append (the line-of-sight
+        sources of DISCO-CMB).
         """
 
-        components = cls.instances()
+        components = [
+            c
+            for c in cls.instances()
+            if recombination or not isinstance(c, Recombination)
+        ]
         if thermal_history is not None:
             components.insert(0, thermal_history)
         components.extend(extra)
@@ -347,15 +357,14 @@ class Model(Recombination):
     def parameters(cls, extra=()) -> dict[str, ParameterDeclaration]:
         """Return the parameters the model's components declare, by name.
 
-        They include those of the recombination block every solve appends
-        (:func:`discoeb.solver._kernel.joint_model`) and of the component classes
-        ``extra``. They make up the cosmology dictionary
+        They include those of the component classes ``extra``. They make
+        up the cosmology dictionary
         (:meth:`parameter_keys`). Those a method running in the kernel
         reads are columns of its parameter row
         (:func:`discoeb.solver._kernel.parameter_layout`).
         """
 
-        return declared_parameters((*cls.components, RECOMBINATION, *extra))
+        return declared_parameters((*cls.components, *extra))
 
     @classmethod
     def parameter_keys(cls) -> dict[str, Any]:
@@ -411,7 +420,7 @@ class Model(Recombination):
         cls.validate_keys(values)
         keys = cls.parameter_keys()
         filled = {**{k: v for k, v in keys.items() if v is not REQUIRED}, **values}
-        for component in (*cls.components, RECOMBINATION):
+        for component in cls.components:
             hook = getattr(component, "check", None)
             if hook is None:
                 continue

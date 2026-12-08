@@ -66,7 +66,7 @@ LCDM.swap(RadiationStreaming, NoRadiationStreaming, name="LCDM-noRSA")
 
 ## Recombination
 
-The recombination block is RECFAST, which CLASS also offers. Another code would subclass
+The default recombination code is RECFAST, as in CLASS. To implement another model of recombination just subclass
 `discoeb.components.recombination.Recombination` and provide the free-electron fraction
 `xe_rec`, the matter temperature `Tmat` and its rate `dTm_dz`.
 

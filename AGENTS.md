@@ -256,7 +256,8 @@ solve_eb`).
   parameter centres CAMB's tanh reionization (0: none). A subclass provides
   `xe_rec`, `Tmat` and `dTm_dz` from states of its own.
 - `RECFAST` (`recfast.py`) is the one code, with `thermo = (x_H, x_He,
-  T_m)`. `models._model.RECOMBINATION` names the code every solve appends.
+  T_m)`. The built-in models list it as their last
+  component, and `swap` replaces it like any other.
   `ReionizationDepth` adds the state `kappa_reio`, whose value today is
   `tau_reio`. A launch weights it by `REIO_ERROR_WEIGHT` = 1e4, so that the
   steps resolve the derivative in `z_re`. The state and its weight make a
@@ -280,9 +281,10 @@ solve_eb`).
 
 - A model is a class whose bases are its components in state order, a model
   among them standing for its own: `class LCDM(Model, Background, ...,
-  ThomsonScattering)`, `class LCDM_MNU(LCDM, MassiveNeutrinos,
-  name="LCDM+mnu")`. `Model` subclasses `Recombination`, so every model has
-  `z_re`. Class keywords are settings (`class Coarse(LCDM, LMAX_G=10)`).
+  ThomsonScattering, RECFAST)`, `class LCDM_MNU(LCDM, MassiveNeutrinos,
+  name="LCDM+mnu")`. The recombination code is an ordinary component, and
+  its `z_re` reaches the model through it. `Model.build` leaves it out
+  unless `recombination=True`, since it integrates `tau` as a state. Class keywords are settings (`class Coarse(LCDM, LMAX_G=10)`).
   `add`, `swap`, `remove` and `with_settings` derive models at run time.
 - A cosmology is an instance: immutable (`replace`), a JAX pytree of its
   parameters, `to_dict()`. The constructor raises for an unknown or missing
@@ -302,7 +304,8 @@ solve_eb`).
 
 ### solver/_kernel.py: the joint kernel and the launch
 
-- `joint_model(model, extra)` appends `RECOMBINATION` and the component
+- `joint_model(model, extra)` keeps the model's recombination component
+  (`ValueError` without one), appends the component
   classes `extra` (DISCO-CMB's `LineOfSightSources`) and builds with time
   `a` and clock `a_prime = a aH`: the components write rates in conformal
   time, the driver divides them by `a'`, and every cosmology runs from
