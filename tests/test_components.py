@@ -565,7 +565,35 @@ def test_a_contribution_says_what_it_adds_to():
     x, k = 3.0, 0.5
     rhs = model.build({"k": 0}, **HOST)
     np.testing.assert_allclose(rhs((x,), 1.0, (k,)), (k - x * (2.0 * x + 1.0),))
-    assert Source.provided_names() == ("total",) and Sink.provided_names() == ("total",)
+    assert Source.provided_names() == ("total_source", "total")
+    assert Sink.provided_names() == ("total_sink", "total")
+
+    # A contribution is a quantity under its own name too. Read by another
+    # method, it runs once and the sum reads its value.
+    class Reader(Component):
+        y = State()
+
+        @derivative("y")
+        def d_y(self, total_source):
+            return total_source
+
+    read = Equations([Source(), Sink(), Reader()])
+    rhs = read.build({"k": 0}, **HOST)
+    np.testing.assert_allclose(
+        rhs((x, 0.0), 1.0, (k,)), (k - x * (2.0 * x + 1.0), 2.0 * x)
+    )
+    assert rhs._generated_source.count("Source__total_source(") == 1
+    assert "Source__total_source__added(total_source)" in rhs._generated_source
+    # Unread, the sum calls the method and nothing else computes it.
+    rhs = model.build({"k": 0}, **HOST)
+    assert "__added" not in rhs._generated_source
+
+    # A named component's contribution carries the prefix as a quantity.
+    class Total(Interaction):
+        total = Sum()
+
+    named = Equations([Source.named("s")(), Total()])
+    assert named.evaluate("s_total_source", s_x=x) == pytest.approx(2.0 * x)
 
     class Stray(Component):
         @contributes("other")
@@ -955,8 +983,8 @@ def test_the_einstein_sources_sum_over_the_enabled_species():
     model, _ = build_rhs(MODELS["flat-lcdm"])
     lines = [ell.strip() for ell in model.source.splitlines()]
     assert (
-        "rho = ColdDarkMatter__rho_cdm(ColdDarkMatter_self, rho_c) + Baryons__rho_baryons(Baryons_self, rho_b)"
-        " + Photons__rho_photons(Photons_self, rho_g) + MasslessNeutrinos__rho_neutrinos(MasslessNeutrinos_self, rho_ur) + CosmologicalConstant__rho_lambda(CosmologicalConstant_self, omega_de)"
+        "rho = ColdDarkMatter__rho_c__added(rho_c) + Baryons__rho_b__added(rho_b)"
+        " + Photons__rho_g__added(rho_g) + MasslessNeutrinos__rho_ur__added(rho_ur) + CosmologicalConstant__rho_lambda(CosmologicalConstant_self, omega_de)"
     ) in lines
     assert (
         "momentum = Baryons__momentum_b(Baryons_self, rho_b, theta_b) + Photons__momentum_g(Photons_self, rho_g, theta_g) + MasslessNeutrinos__momentum_ur(MasslessNeutrinos_self, rho_ur, N, k, rsa, rsa_theta)"
@@ -966,7 +994,7 @@ def test_the_einstein_sources_sum_over_the_enabled_species():
 
     model, _ = build_rhs(MODELS["ragged-blocks"])
     assert (
-        "DarkEnergy__rho_dark_energy(DarkEnergy_self, rho_de) + MassiveNeutrinos__rho_nu(MassiveNeutrinos_self, rho_nu_massless, rhonu)"
+        "DarkEnergy__rho_de__added(rho_de) + MassiveNeutrinos__rho_nu(MassiveNeutrinos_self, rho_nu_massless, rhonu)"
         in model.source
     )
     assert (
@@ -1746,7 +1774,8 @@ def test_one_method_contributes_to_several_sums():
 
     model, rhs = build_rhs(MODELS["flat-lcdm"])
     lines = [line.strip() for line in model.source.splitlines()]
-    assert sum("Photons__rho_photons(Photons_self, rho_g)" in line for line in lines)
+    assert "rho_g = Photons__rho_g(Photons_self, omega_g, a)" in lines
+    assert sum("Photons__rho_g__added(rho_g)" in line for line in lines)
     built = MODELS["flat-lcdm"].build(ConstantThermalHistory())
     row = dict(omega_g=2.5e-5, omega_ur=1.7e-5, omega_c=0.12, omega_b=0.022)
     rho, radiation, matter, streaming = built.evaluate(

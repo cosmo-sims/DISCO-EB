@@ -71,12 +71,9 @@ class SecondDarkMatter(Species):
 
     omega_x: ArrayLike = Parameter(0.0)
 
+    @contributes("rho", "rho_matter")
     def rho_x(self, omega_x, a):
         return omega_x / a**3
-
-    @contributes("rho", "rho_matter")
-    def rho_second(self, rho_x):
-        return rho_x
 
     @contributes("delta_rho")
     def delta_rho_x(self, rho_x, delta_x):

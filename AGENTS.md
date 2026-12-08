@@ -145,6 +145,8 @@ solve_eb`).
 - `@derivative("x")` marks a contribution to the rate of the state `x`, and
   `@contributes("rho", "rho_radiation")` one to sums. Each contribution has
   a name of its own with a species suffix (`delta_rho_b`, `euler_b`). A
+  contribution to sums also provides the quantity it is named after, unless
+  that name is a sum, so `rho_c` is both a quantity and a term of `rho`. A
   method named `d_<state>` or after a sum without its decorator raises
   `TypeError`. A vector state's contribution fills the parameter `output`, a
   scalar's is returned, and several components may write one state. A scalar

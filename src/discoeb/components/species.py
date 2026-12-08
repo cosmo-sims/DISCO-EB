@@ -61,13 +61,10 @@ class ColdDarkMatter(Species):
 
     omega_c: ArrayLike = Parameter()  # Omega_c h^2
 
+    @contributes("rho", "rho_matter")
     def rho_c(self, omega_c, a):
         inv_a = 1.0 / a
         return omega_c * inv_a * inv_a * inv_a
-
-    @contributes("rho", "rho_matter")
-    def rho_cdm(self, rho_c):
-        return rho_c
 
     @contributes("delta_rho")
     def delta_rho_c(self, rho_c, delta_c):
@@ -92,13 +89,10 @@ class Baryons(Species):
     omega_b: ArrayLike = Parameter()  # Omega_b h^2
     Y_He: ArrayLike = Parameter()
 
+    @contributes("rho", "rho_matter")
     def rho_b(self, omega_b, a):
         inv_a = 1.0 / a
         return omega_b * inv_a * inv_a * inv_a
-
-    @contributes("rho", "rho_matter")
-    def rho_baryons(self, rho_b):
-        return rho_b
 
     @contributes("delta_rho")
     def delta_rho_b(self, rho_b, delta_b):
@@ -164,12 +158,9 @@ class Fluid(Species):
         if float(omega) < 0.0:
             raise ValueError(f"a fluid's density omega = {omega} must not be negative")
 
+    @contributes("rho")
     def density(self, omega, a, w):
         return omega * math.exp((-3.0 - 3.0 * w) * math.log(a))
-
-    @contributes("rho")
-    def rho_fluid(self, density):
-        return density
 
     @contributes("pressure")
     def pressure_fluid(self, density, w):
@@ -337,15 +328,12 @@ class Photons(Species):
         """The photons' physical density today, from the temperature."""
         return OMEGA_G_PER_TCMB4 * T_cmb**4
 
+    @contributes("rho", "rho_radiation")
     def rho_g(self, omega_g, a):
         inv_a = 1.0 / a
         return (
             omega_g * inv_a * inv_a * inv_a * inv_a
         )  # single precision: (1/a^2)^2 overflows in its second derivative
-
-    @contributes("rho", "rho_radiation")
-    def rho_photons(self, rho_g):
-        return rho_g
 
     def delta_g(self, F, rsa, rsa_delta):
         return F[0] + rsa * (rsa_delta - F[0])
@@ -446,15 +434,12 @@ class MasslessNeutrinos(Species):
         """The massless neutrinos' physical density today."""
         return N_eff * (OMEGA_NU_PER_TCMB4 * T_cmb**4)
 
+    @contributes("rho", "rho_radiation", "rho_free_streaming")
     def rho_ur(self, omega_ur, a):
         inv_a = 1.0 / a
         return (
             omega_ur * inv_a * inv_a * inv_a * inv_a
         )  # single precision: (1/a^2)^2 overflows in its second derivative
-
-    @contributes("rho", "rho_radiation", "rho_free_streaming")
-    def rho_neutrinos(self, rho_ur):
-        return rho_ur
 
     @contributes("delta_rho")
     def delta_rho_ur(self, rho_ur, N, rsa):
@@ -699,9 +684,6 @@ class DarkEnergy(_DarkEnergyDensity):
         return w_DE_0 + w_DE_a * (1.0 - a)
 
     @contributes("rho")
-    def rho_dark_energy(self, rho_de):
-        return rho_de
-
     def rho_de(self, omega_de, a, w_DE_0, w_DE_a):
         """``omega_de`` times ``rho(a) / rho(1)`` of the CPL equation of state."""
         return omega_de * math.exp(

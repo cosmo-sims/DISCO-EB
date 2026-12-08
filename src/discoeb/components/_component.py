@@ -451,11 +451,9 @@ class Component:
                 if attr.startswith("_") or attr == "check":
                     continue
                 if isinstance(member, (staticmethod, types.FunctionType)):
-                    found.extend(
-                        quantity
-                        for quantity in _contributed(member, attr)
-                        if not quantity.startswith("d_")
-                    )
+                    quantities = _contributed(member, attr)
+                    if not any(q.startswith("d_") for q in quantities):
+                        found.extend((attr, *quantities))
         return tuple(dict.fromkeys(found))
 
     @classmethod
@@ -664,6 +662,8 @@ class _Provider:
         method: str | None = None,
     ):
         self.component, self.fn = component, fn
+        # the quantity a contribution to sums provides under its own name
+        self.own: str | None = None
         method = method or attr
         self.label = f"{component.label}.{method}"
         self.symbol = f"{component.label}__{method}"
@@ -701,22 +701,26 @@ class _Provider:
 def contributes(*quantities: str) -> Callable[[F], F]:
     """Mark a method as a contribution to a sum or a derivative: ``@contributes("delta_rho")``.
 
-    A method otherwise provides the quantity it is named after, and a sum
-    (``rho``, ``delta_rho``, ...) or a state's derivative ``d_x`` takes a
-    contribution from several components. Under their shared name, those
-    methods would clash in a model class that inherits them all, which type
-    checkers report. So each contribution gets a name of its own and says
-    what it contributes to::
+    A sum (``rho``, ``delta_rho``, ...) or a state's derivative ``d_x``
+    takes a contribution from several components. Under their shared name,
+    those methods would clash in a model class that inherits them all, which
+    type checkers report. So each contribution gets a name of its own and
+    says what it contributes to::
 
         @contributes("delta_rho")
         def delta_rho_b(self, rho_b, delta_b):
             return rho_b * delta_b
 
-    One method may add the same value to several sums::
+    The method still provides the quantity it is named after, here
+    ``delta_rho_b``, unless that name is itself a sum. So one method may
+    define a quantity that others read and add it to several sums::
 
         @contributes("rho", "rho_radiation")
-        def rho_photons(self, rho_g):
-            return rho_g
+        def rho_g(self, omega_g, a):
+            inv_a2 = 1.0 / (a * a)
+            return omega_g * inv_a2 * inv_a2
+
+    A contribution to a derivative provides the rate ``d_x`` only.
     """
 
     if not quantities:
@@ -769,10 +773,69 @@ def _undeclared(label: str, attr: str, sums: Sequence[str]) -> None:
 
 
 def _contributed(member, attr: str) -> tuple[str, ...]:
-    """The quantities a class member provides: what it ``@contributes`` to, else its name."""
+    """What a class member ``@contributes`` to, else its name."""
 
     fn = member.__func__ if isinstance(member, staticmethod) else member
     return getattr(fn, "_contributes", (attr,))
+
+
+def _pass_on(name: str) -> types.FunctionType:
+    """The function ``lambda name: name``, with ``name`` as its parameter."""
+
+    namespace: dict = {}
+    exec(f"def pass_on({name}):\n    return {name}\n", namespace)
+    return namespace["pass_on"]
+
+
+def _method_providers(
+    component: Component,
+    attr: str,
+    fn: types.FunctionType,
+    states: Mapping[str, _State],
+    sums: Sequence[str],
+) -> list[_Provider]:
+    """The providers of one method: the quantity it is named after and its contributions.
+
+    A plain method provides its name. A contribution to a derivative, or one
+    named after a sum, provides what it contributes to. Any other
+    contribution provides its name too (:func:`_added_once`).
+    """
+
+    quantities = getattr(fn, "_contributes", None)
+    if quantities is None:
+        _undeclared(component.label, attr, sums)
+        return [_Provider(component, attr, fn, states, sums, attr)]
+    if attr in sums or any(q.startswith("d_") for q in quantities):
+        return [_Provider(component, q, fn, states, sums, attr) for q in quantities]
+    own = _Provider(component, attr, fn, states, sums, attr)
+    found = [
+        _Provider(component, q, fn, states, sums, attr) for q in quantities if q != attr
+    ]
+    for provider in found:
+        provider.own = own.attr
+    return [own, *found]
+
+
+def _added_once(
+    providers: list[_Provider], states: Mapping[str, _State], sums: Sequence[str]
+) -> list[_Provider]:
+    """``providers`` with every contribution whose own quantity is read passing that quantity on.
+
+    A contribution to sums provides the quantity it is named after as well.
+    When another provider reads that quantity, the sums read it too in place
+    of a call of the method, so the method runs once. Otherwise the sums
+    call the method and nothing computes the quantity unless it is asked for.
+    """
+
+    read = {n for p in providers for n in p.params}
+    found = []
+    for p in providers:
+        if p.own in read:
+            method = p.label.rpartition(".")[2]
+            p = _Provider(p.component, p.attr, _pass_on(method), states, sums, method)
+            p.symbol += "__added"
+        found.append(p)
+    return found
 
 
 def _model_name(component: Component, name: str, sums: Sequence[str] = ()) -> str:
@@ -796,15 +859,10 @@ def _providers(
             seen.add(attr)
             # Every method not named with a leading underscore is a provider, a
             # staticmethod one without self. It provides the quantity it is
-            # named after, or the one it @contributes to.
+            # named after and what it @contributes to.
             if isinstance(member, (staticmethod, types.FunctionType)):
                 fn = member.__func__ if isinstance(member, staticmethod) else member
-                if not hasattr(fn, "_contributes"):
-                    _undeclared(component.label, attr, sums)
-                found.extend(
-                    _Provider(component, quantity, fn, states, sums, attr)
-                    for quantity in _contributed(member, attr)
-                )
+                found.extend(_method_providers(component, attr, fn, states, sums))
     for attr, value in vars(component).items():
         if (
             attr not in seen
@@ -812,12 +870,7 @@ def _providers(
             and isinstance(value, types.FunctionType)
         ):
             seen.add(attr)
-            if not hasattr(value, "_contributes"):
-                _undeclared(component.label, attr, sums)
-            found.extend(
-                _Provider(component, quantity, value, states, sums, attr)
-                for quantity in _contributed(value, attr)
-            )
+            found.extend(_method_providers(component, attr, value, states, sums))
     return found
 
 
@@ -1336,11 +1389,15 @@ class Equations:
         """Every component's providers, read off their signatures once per model."""
 
         if not hasattr(self, "_provider_list"):
-            self._provider_list = [
-                p
-                for c in self.components
-                for p in _providers(c, self.states, self.sums)
-            ]
+            self._provider_list = _added_once(
+                [
+                    p
+                    for c in self.components
+                    for p in _providers(c, self.states, self.sums)
+                ],
+                self.states,
+                self.sums,
+            )
         return self._provider_list
 
     def hoisted(self, parameters: Iterable[str]) -> tuple[str, ...]:
