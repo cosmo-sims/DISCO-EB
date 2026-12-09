@@ -2858,15 +2858,15 @@ cu13 = [
 
 [[package]]
 name = "numba-enzyme-cuda"
-version = "0.3.1"
+version = "0.3.3"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "llvmlite" },
     { name = "numba" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/46/97/ee7889753fc6519b051e83fc6922ec021d65ba2b7c61df28d391634077a0/numba_enzyme_cuda-0.3.1.tar.gz", hash = "sha256:f51da624eb00713810e8f8e22fd915c1540f8ecff3cc54bdec47e8b506ea2331", size = 157305, upload-time = "2026-11-05T14:22:52.682Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/be/93/3f98f3e34c35669930a1b2c8de1d81a3a270de9190f31fdc56220995da53/numba_enzyme_cuda-0.3.3.tar.gz", hash = "sha256:f084f9f002346e3f53a0eef959d779c9cecb77cba6f95ef97728e05f43b3dcb5", size = 156753, upload-time = "2026-12-09T12:06:15.308Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/07/4b/134d38fdbd9218c844f0ce35ca9b195ba997e54c32cf1a5cabcf1f1f8e29/numba_enzyme_cuda-0.3.1-py3-none-manylinux_2_38_x86_64.whl", hash = "sha256:e1568e18be857ae52a78a88d23873054a441fc7251e56a7b2f6a17587f2f365c", size = 75873300, upload-time = "2026-11-05T14:22:49.212Z" },
+    { url = "https://files.pythonhosted.org/packages/80/69/9ecdccfe79848ca696f2a15d16ee6e382a489a1fbf8ce3a317ef956aec6a/numba_enzyme_cuda-0.3.3-py3-none-manylinux_2_34_x86_64.whl", hash = "sha256:f5cef4bbf333171df8d1f6353a603ad6e50f9a3f396ad894d242a2250f4f8d22", size = 56077083, upload-time = "2026-12-09T12:06:12.52Z" },
 ]
 
 [[package]]
