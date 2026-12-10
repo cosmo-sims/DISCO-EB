@@ -1530,13 +1530,28 @@ cosmologies."""
 MAX_STRADDLED = 2
 """How many of 128 cosmologies may have a step that straddles the switch.
 Such a step's dense output leaves ``T_m`` up to 8 percent off and ``c_b^2``
-a factor of three from ``z = 860`` down to 775, and ``c_b^2`` stays over
-its gate down to 730. It happens in 0.34 percent
+a factor of three from ``z = 860`` down to 775. It happens in 0.34 percent
 of cosmologies (28 of 8192, measured 2026-11-17 against a converged solve,
 in CAMB's convention and the plain one alike), which ones depending on the
 kernel's last bit, and moves ``delta_c`` today by less than 3e-4. A smooth switch
 (a logistic in the logarithm of the two time scales) removed these but
 made the block diverge in 1 trajectory in 20000, so the switch stays hard."""
+
+
+STRADDLED_REACH = 550.0
+"""How far below :data:`SWITCH_WINDOW` a straddled step leaves ``c_b^2``
+over its gate. ``T_m`` is back within 3e-4 below the window, which
+``c_b^2`` magnifies through the Compton rate: it rings at up to 1.4 percent
+down to ``z = 572`` in 10 of the 26 straddled of 8192 cosmologies, and
+stays below 0.5 percent from 550 on (2026-12-10, against a converged
+solve). The other cosmologies stay within 0.12 percent outside the
+window. The reach was 730 while the background took the perturbations'
+steps (2026-11-17), before it had a block of its own."""
+
+
+CS2_STRADDLED_GATE = 0.02
+"""The gate of a straddled cosmology's ``c_b^2`` from :data:`STRADDLED_REACH`
+up to :data:`SWITCH_WINDOW`."""
 
 
 def kernel_thermal_history(cosmologies, model=None, keep=DIAG_KEEP):
@@ -1611,16 +1626,25 @@ def test_recfast_matches_class(n_cosmologies, benchmark):
         cs2_ref = np.interp(z, z_class, cb2_class)
         assert np.isfinite(history["xe"][i]).all()
 
+        tm_err, _ = worst(history["Tmat"][i], tm_ref, z, inside & switch)
+        cs2_err, _ = worst(history["cs2"][i], cs2_ref, z, inside & switch)
+        is_straddled = tm_err >= TM_GATE or cs2_err >= CS2_SWITCH_GATE
+        if is_straddled:
+            straddled.append((i, tm_err, cs2_err))
+        # below the window a straddled step's c_b^2 still rings
+        ringing = is_straddled & (z > STRADDLED_REACH) & (z <= SWITCH_WINDOW[0])
+
         err, at = worst(history["xe"][i], xe_ref, z, inside)
         assert err < XE_GATE, f"cosmology {i}: x_e off by {err:.3g} at z={at:.0f}"
         err, at = worst(history["Tmat"][i], tm_ref, z, inside & ~switch)
         assert err < TM_GATE, f"cosmology {i}: T_m off by {err:.3g} at z={at:.0f}"
-        err, at = worst(history["cs2"][i], cs2_ref, z, inside & ~switch)
+        err, at = worst(history["cs2"][i], cs2_ref, z, inside & ~switch & ~ringing)
         assert err < CS2_GATE, f"cosmology {i}: c_b^2 off by {err:.3g} at z={at:.0f}"
-        tm_err, _ = worst(history["Tmat"][i], tm_ref, z, inside & switch)
-        cs2_err, _ = worst(history["cs2"][i], cs2_ref, z, inside & switch)
-        if tm_err >= TM_GATE or cs2_err >= CS2_SWITCH_GATE:
-            straddled.append((i, tm_err, cs2_err))
+        if is_straddled:
+            err, at = worst(history["cs2"][i], cs2_ref, z, ringing)
+            assert err < CS2_STRADDLED_GATE, (
+                f"straddled cosmology {i}: c_b^2 off by {err:.3g} at z={at:.0f}"
+            )
     assert len(straddled) <= MAX_STRADDLED, (
         f"T_m or c_b^2 off in the switch window in {len(straddled)} cosmologies "
         f"(cosmology, T_m, c_b^2): {straddled}"

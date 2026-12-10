@@ -433,7 +433,9 @@ generalised Gauss-Laguerre rule above, cached per `NQMAX`.
   fly. `tests/sweep.py` sweeps a fixed-seed Latin
   hypercube of 32 cosmologies per model against CLASS and a self-convergence
   reference. `test_recfast_matches_class` allows `MAX_STRADDLED` cosmologies
-  whose step straddles the matter temperature's switch.
+  whose step straddles the matter temperature's switch. Their `c_b^2`
+  rings at up to 1.4 percent below the switch window, down to
+  `STRADDLED_REACH`, where the test gates them at `CS2_STRADDLED_GATE`.
 - Noise-limited gates flip under a change to any kernel's bits. Rerun with a
   nudged `H_0` before bisecting one of them.
 
