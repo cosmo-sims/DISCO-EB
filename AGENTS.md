@@ -14,7 +14,8 @@ the linear matter power spectrum. The CMB spectra live in DISCO-CMB
 (`~/git/DISCO-CMB`, package `discocmb`).
 
 - Models: flat or curved LCDM, a CPL dark-energy fluid (`w_DE_0`, `w_DE_a`),
-  massive neutrinos and reionization, and models assembled from components.
+  massive neutrinos of one mass or several (named `MassiveNeutrinos`
+  copies) and reionization, and models assembled from components.
 - The recombination history is RECFAST, solved in the same kernel.
 - Derivatives come from modax's forward sensitivities (`jax.jvp`,
   `jax.jacfwd`), and reverse mode transposes them.
@@ -216,6 +217,15 @@ solve_eb`).
   them (`LCDM.swap(Background, Other, name=...)`). `ColdDarkMatter.fixes_gauge`
   states the synchronous gauge's condition, and a model without such a
   species raises.
+- `MassiveNeutrinos` is `N_mnu` flavours of one mass `m_nu`, one flavour
+  by default. Neutrinos of several masses are named copies:
+  `LCDM.add(*(MassiveNeutrinos.named(f"nu{i}") for i in (1, 2, 3)),
+  name=...)`, each with `nu<i>_m_nu`, `nu<i>_N_mnu` and bins `nu<i>_psi`
+  (48 states a species). The copies are independent, keep scalar hoisted
+  quantities (`nu1_amnu`) and may be subclasses. Three species give 199
+  joint states, so a thread holds one sensitivity column. Against CLASS's
+  three `ncdm` species `P_cb` is within 2.3e-3, and the split's effect
+  agrees to 5.4e-4 (2026-12-11).
 - `RadiationStreaming` is CLASS's radiation streaming approximation (`RSA`,
   `RSA_K_TAU`, `RSA_KAPPA_TAU`, `RSA_A_LATCH`). Each streaming species reads
   `rsa` and contributes to `delta_rho_streaming`. `NoRadiationStreaming`
@@ -423,8 +433,8 @@ generalised Gauss-Laguerre rule above, cached per `NQMAX`.
   every derivative test keeps, and `DIAG_KEEP` on `DIAG_A`. The fast suite's
   derivative tests take the `two_columns` fixture, which caps a thread at two
   columns. Tests marked `slow` (deselected by `addopts`) need kernels the
-  fast suite does not build. The fast suite has 127 tests, 14 on the GPU,
-  and `-m ""` runs all 141, 28 on the GPU.
+  fast suite does not build. The fast suite has 129 tests, 14 on the GPU,
+  and `-m ""` runs all 144, 29 on the GPU.
 - `test_the_suite_stays_within_its_kernel_budget` fails when a run built
   more kernels than `KERNEL_BUDGET`. `helpers.count_kernels` counts the
   cache misses of modax's private builders `make_graph_kernel` and

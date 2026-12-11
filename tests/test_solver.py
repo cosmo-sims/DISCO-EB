@@ -942,7 +942,7 @@ def test_solve_eb_comoving_curvature_is_conserved_outside_the_horizon():
 # --- The kernels a run builds.
 
 
-KERNEL_BUDGET = {"fast": 9, "all": 18}
+KERNEL_BUDGET = {"fast": 9, "all": 19}
 """The kernels a run may build: the fast suite's, and every test's.
 
 Fast, all LCDM's: ``P(k)`` plain, with one and with two sensitivity columns,
@@ -951,7 +951,8 @@ with fused stages, and three more without: the test that compares two
 launches bit for bit turns ``FUSE_STAGES`` off. Slow
 adds ``P(k)`` with five columns, plain and one-column
 ``P(k)`` of ``W0WACDM`` and ``LCDM_MNU``, one column of ``LCDM_REIO``, plain
-and one column of ``LCDM_OUTSIDE``, and ``QCDM``."""
+and one column of ``LCDM_OUTSIDE``, ``QCDM``, and plain ``P(k)`` of three
+massive-neutrino species."""
 
 
 @pytest.mark.gpu

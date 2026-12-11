@@ -408,7 +408,7 @@ class Model(Component):
         ``cosmology`` is a parameter dictionary or a cosmology. A key that another
         component declares but none of this model's must keep its declared
         default: a model without the dark-energy fluid needs ``w_DE_0 = -1``
-        and ``w_DE_a = 0``, one without massive neutrinos ``N_mnu = 0``. Then
+        and ``w_DE_a = 0``, one without massive neutrinos ``m_nu = 0``. Then
         each component's ``check`` hook runs on the keys it names
         (:meth:`DarkEnergy.check <discoeb.components.species.DarkEnergy.check>` needs
         ``w != -1``). A traced value, under ``jit``, has nothing to compare

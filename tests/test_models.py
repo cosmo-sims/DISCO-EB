@@ -581,3 +581,56 @@ def test_dark_energy_crossing_minus_one():
 @pytest.mark.parametrize("name", SWEEPS)
 def test_self_convergence(name):
     check_self_convergence(name)
+
+
+# ============================================================================
+# neutrinos: models with several massive-neutrino species (``neutrinos``)
+# ============================================================================
+
+
+def test_massive_neutrino_species_each_have_a_mass():
+    from discoeb.components.species import MassiveNeutrinos
+    from discoeb.models import LCDM_MNU, W0WACDM
+    from discoeb.solver._kernel import parameter_layout
+
+    copies = [MassiveNeutrinos.named(f"nu{i}") for i in (1, 2, 3)]
+    model = LCDM.add(*copies, name="LCDM+3nu")
+    assert all(model.has(c) for c in copies)
+    # one flavour of each mass unless a cosmology says otherwise
+    assert {k: v for k, v in model.parameter_keys().items() if "nu" in k} == {
+        "nu1_N_mnu": 1.0,
+        "nu1_m_nu": 0.0,
+        "nu2_N_mnu": 1.0,
+        "nu2_m_nu": 0.0,
+        "nu3_N_mnu": 1.0,
+        "nu3_m_nu": 0.0,
+    }
+    assert LCDM_MNU.parameter_keys()["N_mnu"] == 1.0
+    # LCDM's states, then each species' bins
+    names = model.state_names()
+    per_species = model.setting("NQMAX") * (model.setting("LMAX_NU") + 1)
+    assert names[: len(LCDM.state_names())] == LCDM.state_names()
+    assert len(names) == len(LCDM.state_names()) + 3 * per_species
+    assert names[-per_species] == "nu3_psi_0_0"
+    # every species has its mass over the temperature in the kernel's row
+    assert {f"nu{i}_amnu" for i in (1, 2, 3)} <= set(parameter_layout(model).columns)
+    with pytest.raises(TypeError, match="no parameter 'nu1_m_nu'"):
+        LCDM(**BASE_COSMOLOGY, nu1_m_nu=0.05)  # ty: ignore[unknown-argument]
+    with pytest.raises(ValueError, match="no component with the parameter nu1_m_nu"):
+        LCDM.from_dict({**BASE_COSMOLOGY, "nu1_m_nu": 0.05})
+    with pytest.raises(ValueError, match="no component with the parameter N_mnu"):
+        LCDM.from_dict({**BASE_COSMOLOGY, "N_mnu": 0.0})
+    on_w0wa = W0WACDM.add(*copies[:2], name="w0waCDM+2nu")
+    assert {"w_DE_0", "nu2_m_nu"} <= set(on_w0wa.parameter_keys())
+
+    # equal masses expand as the degenerate model does
+    massless = {**BASE_COSMOLOGY, "N_eff": 0.046}
+    masses = dict(nu1_m_nu=0.06, nu2_m_nu=0.06, nu3_m_nu=0.06)
+    degenerate = LCDM_MNU(**massless, N_mnu=3.0, m_nu=0.06)
+    assert model(**massless, **masses).H_0 == pytest.approx(degenerate.H_0, rel=1e-14)
+    two = model(**massless, nu1_N_mnu=2.0, nu1_m_nu=0.06, nu2_m_nu=0.06, nu3_N_mnu=0.0)
+    assert two.H_0 == pytest.approx(degenerate.H_0, rel=1e-14)
+    # a split of the same total mass: slow today, so nearly the same density
+    split = model(**massless, nu1_m_nu=0.01, nu2_m_nu=0.05, nu3_m_nu=0.12)
+    assert split.H_0 == pytest.approx(degenerate.H_0, rel=1e-6)
+    assert split.H_0 != degenerate.H_0

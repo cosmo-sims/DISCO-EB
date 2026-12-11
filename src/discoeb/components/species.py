@@ -491,6 +491,11 @@ class MassiveNeutrinos(Species):
     5 bins compile about 4x slower and gain no ``P(k)`` accuracy against
     CLASS.
 
+    One copy stands for ``N_mnu`` flavours of the mass ``m_nu``, one by
+    default. Masses of their own are named copies, each with its own bins
+    (``MassiveNeutrinos.named("nu1")``, parameters ``nu1_m_nu`` and
+    ``nu1_N_mnu``). The copies share the settings ``NQMAX`` and ``LMAX_NU``.
+
     The bins are out of the solver's step-size control (``error_weight=0``).
     They stream freely to today, and resolving their oscillation costs many
     steps for no change in ``delta_c`` and ``delta_b``. Their own monopoles
@@ -513,7 +518,7 @@ class MassiveNeutrinos(Species):
         error_weight=0.0,
     )
 
-    N_mnu: ArrayLike = Parameter(0.0)  # flavours
+    N_mnu: ArrayLike = Parameter(1.0)  # flavours of this mass
     m_nu: ArrayLike = Parameter(0.0)  # eV, each
 
     def __init__(self, **settings):

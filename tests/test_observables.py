@@ -9,6 +9,7 @@ from helpers import (
     MATTER_POWER_K,
     MORE_PARAMETER_CASES,
     PK_KEEP,
+    REFERENCE_COSMOLOGY,
     SOLVE_EB_K,
     _class_base,
     _matter_power,
@@ -351,3 +352,85 @@ def test_more_parameters_matter_power(name):
         f"d(sum P)/d{name}: sensitivity {grad:.8e} against central "
         f"difference {finite:.8e}, relative {rel:.3g}"
     )
+
+
+# --- Massive neutrinos of several masses: one kernel of the three-species model.
+
+NEUTRINO_MASSES = (0.01, 0.05, 0.12)
+"""Three masses in eV whose split moves ``P_cb`` by 0.4 percent at their total."""
+
+
+def _class_cb_pk(ncdm):
+    """CLASS's CDM and baryon ``P(k)`` today beside the massive species ``ncdm`` and 0.046 massless ones."""
+
+    Class = pytest.importorskip("classy").Class
+    param = {**REFERENCE_COSMOLOGY, "N_eff": 0.046}
+    cosmo = Class()
+    cosmo.set(
+        {
+            **_class_base(param),
+            "A_s": param["A_s"],
+            "n_s": param["n_s"],
+            "k_pivot": 0.05,
+            "output": "mPk",
+            "P_k_max_1/Mpc": float(MATTER_POWER_K[-1]) * 1.1,
+            "z_max_pk": 0.0,
+            **ncdm,
+        }
+    )
+    try:
+        cosmo.compute()
+        return np.array([cosmo.pk_cb_lin(float(k), 0.0) for k in MATTER_POWER_K])
+    finally:
+        cosmo.struct_cleanup()
+        cosmo.empty()
+
+
+@pytest.mark.slow
+@pytest.mark.gpu
+def test_massive_neutrino_species_match_class():
+    """Three species of three masses against CLASS's three ``ncdm`` species.
+
+    From converged solves (2026-12-11). ``P_cb`` is 2.3e-3 from CLASS at
+    worst, the degenerate model's own distance. The split moves ``P_cb``
+    by 4.1e-3 of the degenerate model's at the same total mass, and the
+    two codes agree on that ratio to 5.4e-4. Three species of one mass
+    are ``LCDM_MNU`` with ``N_mnu = 3`` to 3.8e-5.
+    """
+
+    from discoeb.components.species import MassiveNeutrinos
+    from discoeb.models import LCDM, LCDM_MNU
+
+    temperature = (4.0 / 11.0) ** (1.0 / 3.0)  # DISCO-EB's, of every species
+    mean = float(np.mean(NEUTRINO_MASSES))
+    class_split = _class_cb_pk(
+        {
+            "N_ncdm": 3,
+            "m_ncdm": ",".join(map(str, NEUTRINO_MASSES)),
+            "T_ncdm": ",".join([str(temperature)] * 3),
+        }
+    )
+    class_degenerate = _class_cb_pk(
+        {"N_ncdm": 1, "deg_ncdm": 3, "m_ncdm": mean, "T_ncdm": temperature}
+    )
+
+    base = {**REFERENCE_COSMOLOGY, "N_eff": 0.046}
+    model = LCDM.add(
+        *(MassiveNeutrinos.named(f"nu{i}") for i in (1, 2, 3)), name="LCDM+3nu"
+    )
+    keys = [f"nu{i}_m_nu" for i in (1, 2, 3)]
+    converged = dict(rtol=1.0e-6, atol=1.0e-6, max_steps=200_000)
+
+    def power(model, **masses):
+        batch = cosmologies_of(model, {**base, **masses})
+        return np.asarray(_matter_power(MATTER_POWER_K, batch, **converged))[0]
+
+    split = power(model, **dict(zip(keys, NEUTRINO_MASSES)))
+    equal = power(model, **dict.fromkeys(keys, mean))
+    degenerate = power(LCDM_MNU, N_mnu=3.0, m_nu=mean)
+
+    np.testing.assert_allclose(split, class_split, rtol=PK_GATE)
+    np.testing.assert_allclose(equal, degenerate, rtol=1.0e-4)
+    effect = class_split / class_degenerate
+    assert np.abs(effect - 1.0).max() > 3.0e-3
+    np.testing.assert_allclose(split / degenerate, effect, rtol=1.0e-3)

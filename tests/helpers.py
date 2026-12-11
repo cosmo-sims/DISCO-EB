@@ -419,8 +419,6 @@ REFERENCE_COSMOLOGY = {
     "T_cmb": 2.7255,
     "Y_He": 0.2454006,
     "N_eff": 3.046,
-    "N_mnu": 0.0,
-    "m_nu": 0.0,
     "k_p": 0.05,
 }
 
