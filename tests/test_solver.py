@@ -533,6 +533,59 @@ REIO_NAMES = ("R", "delta_b", "kappa", "kappa_reio")
 
 @pytest.mark.slow
 @pytest.mark.gpu
+def test_solve_eb_second_derivatives():
+    """``jax.hessian`` of the kept values, against central differences of ``jax.jacfwd``.
+
+    A second derivative differentiates modax's directional launch: every
+    block integrates, beside the two directions' columns, the column of
+    their pair, and the perturbations read the background's second-order
+    tangents from its nodes. The implicit steps of a pair's column take the
+    third derivatives of the equations, exactly, in single precision. The
+    Hessian is symmetric to rounding where the differenced Jacobian is not:
+    the differences are the noisy side, 0.6 percent of the largest second
+    derivative from the Hessian of a double-precision build, which this one
+    matches to 5e-5.
+    """
+
+    import jax
+    import jax.numpy as jnp
+
+    from discoeb.models import LCDM
+    from discoeb.solver._solver import solve_eb
+
+    reference = LCDM.from_dict(physical(LCDM, _perturbed_cosmologies(1)[0]))
+    k = jnp.geomspace(1.0e-3, 0.2, 8)
+    a = jnp.asarray([1.0e-3, 1.0e-2, 0.1, 1.0])
+    x0 = jnp.asarray([float(reference.omega_b), float(reference.omega_c)])
+
+    def kept(x):
+        cosmology = reference.replace(omega_b=x[0], omega_c=x[1])
+        values = solve_eb(
+            cosmology, k, a, keep=("R",), split_derivatives=True, rtol=1e-6, atol=1e-6
+        )
+        return values[0, 0]
+
+    jacobian = jax.jit(jax.jacfwd(kept))
+    hessian = np.asarray(jax.jit(jax.hessian(kept))(x0))  # (n_k, n_a, 2, 2)
+    central = []
+    for i in range(2):
+        step = 2.0e-3 * float(x0[i])
+        ahead, behind = (
+            np.asarray(jacobian(x0.at[i].add(sign * step))) for sign in (1.0, -1.0)
+        )
+        central.append((ahead - behind) / (2.0 * step))
+    central = np.stack(central, axis=-1)
+    scale = np.abs(central).max()
+    assert np.isfinite(hessian).all()
+    assert np.abs(hessian - np.swapaxes(hessian, -1, -2)).max() < 1.0e-4 * scale
+    assert np.abs(hessian - central).max() < 0.02 * scale
+    # forward over forward is the same launch
+    twice = np.asarray(jax.jit(jax.jacfwd(jax.jacfwd(kept)))(x0))
+    assert np.abs(twice - hessian).max() < 1.0e-4 * scale
+
+
+@pytest.mark.slow
+@pytest.mark.gpu
 def test_reionization_derivative():
     """``solve_eb``'s ``jax.jvp`` in ``z_re`` against central differences.
 

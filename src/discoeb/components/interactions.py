@@ -38,7 +38,8 @@ class ThomsonScattering(Interaction):
     @derivative("F")
     def scattering_g(self, opacity, slip, Pi, F, k, rsa, output):
         damp = (1.0 - rsa) * opacity
-        inv_k2 = 1.0 / (k * k)
+        inv_k = 1.0 / k
+        inv_k2 = inv_k * inv_k
         output[1] = (damp * (4.0 / 3.0) * k * inv_k2) * slip
         output[2] = -damp * (F[2] - Pi)
         for ell in range(3, len(F)):

@@ -45,6 +45,14 @@ To compute gradients for many comsologies, wrap `jax.jacfwd` in `jax.vmap` over 
 jacobians = jax.vmap(jax.jacfwd(f))(theta)
 ```
 
+## Second derivatives
+
+`jax.hessian` and `jax.jacfwd(jax.jacfwd(f))` also work through a solve:
+
+```python
+hessian = jax.hessian(R_today)(jnp.asarray(planck.omega_c))   # (64,)
+```
+
 ## Splitting directional derivative work over threads
 
 By default a trajectory and its sensitivity columns share a GPU thread,

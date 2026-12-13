@@ -124,7 +124,11 @@ class Curvature(Gravity):
 
     def curved(self, K, k):
         """``1 - 3 K / k^2``, the factor curvature puts on ``k^2`` in the constraints (1 when flat)."""
-        inv_k2 = 1.0 / (k * k)
+        # single precision: 1 / k^2 as (1 / k)^2, here and in every provider. The quotient rule
+        # on 1 / (k k) divides by k^8 in a second-order sweep, below the smallest float32 for
+        # k < 1.8e-5 / Mpc, and the sweep is then not a number.
+        inv_k = 1.0 / k
+        inv_k2 = inv_k * inv_k
         return 1.0 - 3.0 * K * inv_k2
 
     def inv_curved(self, curved):
@@ -159,7 +163,8 @@ class Metric(Gravity):
         return (four_pi_G_a2 * delta_rho + (k * k * curved) * eta) * (2.0 / aH)
 
     def alpha(self, h_prime, momentum, four_pi_G_a2, k, inv_curved):
-        inv_k2 = 1.0 / (k * k)
+        inv_k = 1.0 / k
+        inv_k2 = inv_k * inv_k
         # the state-independent factors first: each product with a state
         # is one more operation in every Jacobian sweep
         return (0.5 * h_prime + (3.0 * four_pi_G_a2 * inv_k2) * momentum) * (
@@ -179,10 +184,12 @@ class Metric(Gravity):
         on super-horizon scales up to ``O((k tau)^2)`` and decays with the
         mode's potentials through horizon entry.
         """
-        inv_k2 = 1.0 / (k * k)
+        inv_k = 1.0 / k
+        inv_k2 = inv_k * inv_k
         return -eta - aH * momentum * inv_k2 / (rho + pressure)
 
     @derivative("eta")
     def momentum_constraint(self, momentum, four_pi_G_a2, K, h_prime, k, inv_curved):
-        inv_k2 = 1.0 / (k * k)
+        inv_k = 1.0 / k
+        inv_k2 = inv_k * inv_k
         return (four_pi_G_a2 * momentum + (0.5 * K) * h_prime) * (inv_k2 * inv_curved)

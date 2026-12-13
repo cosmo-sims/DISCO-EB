@@ -250,8 +250,10 @@ solve_eb`).
   reads them names `psi_i_0` with a weight. DISCO-CMB's polarization
   weights name `psi_q_0..2`, and its massive-neutrino TT and EE moved by
   2e-5 (73 to 66 ms).
-- Write `1.0 / a` and `1.0 / (k * k)` exactly so: LLVM merges equal
-  divisions only.
+- Write `1.0 / a` and `inv_k = 1.0 / k` exactly so: LLVM merges equal
+  divisions only. `1 / k^2` is `inv_k * inv_k`, never `1.0 / (k * k)`
+  (2026-12-13): a second-order sweep of that quotient divides by `k^8`,
+  below float32 for `k < 1.8e-5 / Mpc`.
 - The kernels run in single precision. Many expressions are rescaled so that
   their values and the second derivatives the sensitivities take stay in
   float32's range (comments marked `single precision:`). Keep them as
@@ -398,6 +400,30 @@ solve_eb`).
   LCDM, which cancel at low `k`: the NUTS gradient of 2 massive-neutrino
   cosmologies took 6.4 s that way and 0.68 s this way (8 cosmologies ran
   out of memory before, 0.92 s now). `jit` must sit outside it.
+- Second derivatives (2026-12-13, needs the modax and numba-enzyme
+  releases with second-order sensitivities): `jax.hessian` and
+  `jax.jacfwd(jax.jacfwd(f))` of a solve integrate a column per pair of
+  directions in both blocks; reverse mode outermost raises. They are
+  exact: the implicit steps take the equations' third derivatives by a
+  third forward sweep, with no finite difference and no term left out
+  (the user's decision; both shortcuts were tried and removed). In
+  float32 that sweep was NaN throughout for two reasons in Enzyme's
+  quotient rule, which numba-enzyme now avoids at the third level by
+  spelling `a / b` as `a * pow(b, -1)` and `a / C` as `a * (1 / C)`:
+  `1 / a` at 2e-7 divided by `a^8`, and the Doppler width's constant
+  6e-10 by its eighth power, a literal zero. One expression of RECFAST
+  then still overflowed, `(CR T)^1.5` as a root of `CR T` (1e17), now
+  `CR_15` times `T^1.5`. A divisor or a root's argument whose fourth
+  power leaves float32 fails at third order as it did at second. `R` in
+  `omega_b`, `omega_c` at 8 modes and rtol = atol = 1e-6 is 5e-5 of its
+  largest entry from a float64 build's Hessian (median 6e-7), symmetric
+  to 3e-7, where central differences of `jax.jacfwd` are 0.6 percent
+  off. The second-order kernel compiles in about 175 s, then loads from
+  the disk cache; a call takes 0.8 s. `test_solve_eb_second_derivatives`.
+  To find an expression that leaves float32, run the three sweeps on
+  every local of a provider at states of a trajectory along its real
+  columns: zero directions alone hide the overflow of a product of
+  tangents.
 
 ### observables/power_spectrum.py
 
@@ -433,8 +459,8 @@ generalised Gauss-Laguerre rule above, cached per `NQMAX`.
   every derivative test keeps, and `DIAG_KEEP` on `DIAG_A`. The fast suite's
   derivative tests take the `two_columns` fixture, which caps a thread at two
   columns. Tests marked `slow` (deselected by `addopts`) need kernels the
-  fast suite does not build. The fast suite has 129 tests, 14 on the GPU,
-  and `-m ""` runs all 144, 29 on the GPU.
+  fast suite does not build. The fast suite has 135 tests, 15 on the GPU,
+  and `-m ""` runs all 151, 31 on the GPU.
 - `test_the_suite_stays_within_its_kernel_budget` fails when a run built
   more kernels than `KERNEL_BUDGET`. `helpers.count_kernels` counts the
   cache misses of modax's private builders `make_graph_kernel` and

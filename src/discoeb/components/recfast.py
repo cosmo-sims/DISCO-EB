@@ -100,6 +100,11 @@ CB1 = (
 CB1_He1 = const_h * const_c * L_He1_ion / const_kB  # CB1 for HeI ionization potential
 
 CR = 2.0 * math.pi * (const_me / const_h) * (const_kB / const_h)
+# Single precision, third derivatives: (CR T)^1.5 is CR_15 times T^1.5. CR T is 1e17 to 1e18, and
+# the root's rule applied three times squares it twice in a divisor whose numerators then leave
+# float32's range (the hydrogen row of every third-order sweep was not a number after
+# recombination). T alone stays of order 1e4 or less.
+CR_15 = CR * math.sqrt(CR)
 T_SAHA = 2.7255  # a reference temperature in K: the Saha factor's T_cmb^1.5 is taken relative to it
 INV_C15_SAHA = 1.0 / (
     CR * T_SAHA * math.sqrt(CR * T_SAHA)
@@ -283,8 +288,7 @@ def hydrogen_rate(x_H, xe, Tmat, z, n_H, Hz, T_cmb, Nnow, K_peebles):
             * math.exp(b_PPB * ln_T)
             / (1.0 + c_PPB * math.exp(d_PPB * ln_T))
         )
-        CR_Tmat = CR * Tmat
-        Rup = Rdown * (CR_Tmat * math.sqrt(CR_Tmat)) * math.exp(-CDB / Tmat)
+        Rup = (Rdown * CR_15) * (Tmat * math.sqrt(Tmat)) * math.exp(-CDB / Tmat)
         rate_diff = xe * x_H * n_H * Rdown - Rup * one_minus_x_H * math.exp(-CL / Tmat)
         K_Lambda_n_1_minus_x_H = K_peebles * Lambda * n_H * one_minus_x_H
         denom_term = (
@@ -359,25 +363,24 @@ def helium_rate_equation(x_H, x_He, xe, Tmat, z, n_H, Hz, fHe):
     one_minus_x_He = max(1.0 - x_He, 1.0e-6)
     one_minus_x_H = 1.0 - x_H
     n_He_1_minus_x_He = n_He * one_minus_x_He
-    CR_Tmat = CR * Tmat
-    CR_Tmat_15 = CR_Tmat * math.sqrt(CR_Tmat)
+    Tmat_15 = Tmat * math.sqrt(Tmat)
     sq_0 = math.sqrt(Tmat / T_0)
     sq_1 = math.sqrt(Tmat / T_1)
     ln_0 = math.log(1.0 + sq_0)
     ln_1 = math.log(1.0 + sq_1)
     Rdown_He = a_VF / (sq_0 * math.exp((1.0 - b_VF) * ln_0 + (1.0 + b_VF) * ln_1))
-    Rup_He = 4.0 * Rdown_He * CR_Tmat_15 * math.exp(-CDB_He / Tmat)
+    Rup_He = (4.0 * CR_15 * Rdown_He) * Tmat_15 * math.exp(-CDB_He / Tmat)
     # single precision: the factor's inverse, so that the ratio below is of terms of order one
     inv_Boltz = math.exp(-min(70.0, Bfact / Tmat))
     Rdown_trip = a_trip / (
         sq_0 * math.exp((1.0 - b_trip) * ln_0 + (1.0 + b_trip) * ln_1)
     )
     Rup_trip = (
-        Rdown_trip
+        (CR_15 * Rdown_trip)
         * math.exp(
             -T_HE_2ST_ION / Tmat
         )  # single precision: (k_B T)^2 is below the smallest float32
-        * CR_Tmat_15
+        * Tmat_15
         * (4.0 / 3.0)
     )
 

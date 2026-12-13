@@ -176,7 +176,8 @@ class Fluid(Species):
 
     @derivative("delta")
     def continuity(self, delta, theta, h_prime, k, aH, w, cs2):
-        inv_k2 = 1.0 / (k * k)
+        inv_k = 1.0 / k
+        inv_k2 = inv_k * inv_k
         return (
             -(1.0 + w) * (theta + 0.5 * h_prime)
             - 3.0 * (cs2 - w) * aH * delta
@@ -232,7 +233,8 @@ class RadiationStreaming(Component):
 
     def rsa_delta(self, aH, h_prime, eta, k):
         """The streaming radiation's density contrast, ``4 (aH h' - k^2 eta) / k^2``."""
-        inv_k2 = 1.0 / (k * k)
+        inv_k = 1.0 / k
+        inv_k2 = inv_k * inv_k
         return (4.0 * aH * inv_k2) * h_prime - 4.0 * eta
 
     def rsa_theta(self, h_prime):
@@ -715,7 +717,8 @@ class DarkEnergy(_DarkEnergyDensity):
 
     @derivative("delta_de")
     def continuity_de(self, delta_de, theta_de, h_prime, k, aH, w_de, cs2_DE, ca2_de):
-        inv_k2 = 1.0 / (k * k)
+        inv_k = 1.0 / k
+        inv_k2 = inv_k * inv_k
         return (
             -(1.0 + w_de) * (theta_de + 0.5 * h_prime)
             - 3.0 * (cs2_DE - w_de) * aH * delta_de
