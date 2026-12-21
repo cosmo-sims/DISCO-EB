@@ -1152,7 +1152,7 @@ requires-dist = [
     { name = "jax", extras = ["cuda12"], marker = "extra == 'cuda12'", specifier = ">=0.6.2" },
     { name = "jax", extras = ["cuda13"], marker = "python_full_version >= '3.11' and extra == 'cuda13'", specifier = ">=0.9.1" },
     { name = "modax-solvers", specifier = ">=0.7.0" },
-    { name = "numba-enzyme-cuda", specifier = ">=0.3.0" },
+    { name = "numba-enzyme-cuda", specifier = ">=0.3.3" },
     { name = "numpy", specifier = ">=2.2.6" },
     { name = "typing-extensions", marker = "python_full_version < '3.11'", specifier = ">=4.1" },
 ]
