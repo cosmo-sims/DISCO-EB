@@ -5,6 +5,38 @@ Releases are cut by python-semantic-release from the Conventional Commits on
 
 <!-- version list -->
 
+## v2.6.0 (2026-12-21)
+
+### Build System
+
+- **deps**: Bump numba-enzyme-cuda to 0.3.3
+  ([`3a39fe4`](https://github.com/cosmo-sims/DISCO-EB/commit/3a39fe4779eb29cf1d73676c03627ecd9d8e00a9))
+
+- **deps**: Require numba-enzyme-cuda>=0.3.3
+  ([`fb1a1fc`](https://github.com/cosmo-sims/DISCO-EB/commit/fb1a1fc66c03dcca6e7ec6cd5beff883357d0a17))
+
+### Features
+
+- **components**: Compose massive neutrino species
+  ([`128d5b5`](https://github.com/cosmo-sims/DISCO-EB/commit/128d5b58e23d8a0e1c1aa884124099d58efab963))
+
+- **components**: No need to duplicate methods
+  ([`1edb07a`](https://github.com/cosmo-sims/DISCO-EB/commit/1edb07a6b9e874e565ccb9ce582528fa90891a01))
+
+- **components**: Rescale for third-order sweeps
+  ([`752c7a8`](https://github.com/cosmo-sims/DISCO-EB/commit/752c7a8f50d9380c004c4f1418829f961ce1d399))
+
+### Refactoring
+
+- **models**: List recombination as component
+  ([`13ed2ef`](https://github.com/cosmo-sims/DISCO-EB/commit/13ed2efbcaba50a292a0389f3bd4dc99d454e2a8))
+
+### Testing
+
+- Fix flaky recfast test
+  ([`d9edfab`](https://github.com/cosmo-sims/DISCO-EB/commit/d9edfab3d9217ca3004edaa0c4dbf525caecf6ea))
+
+
 ## v2.5.0 (2026-11-29)
 
 ### Features
