@@ -1351,6 +1351,22 @@ def test_a_built_in_species_takes_a_name_too():
     assert "warm_omega_c" in parameter_layout(two).columns
 
 
+def test_a_subclass_may_declare_a_parameter_again():
+    """Another default, in the base's place, which a named copy carries."""
+
+    class Radiation(species.Fluid):
+        w: ArrayLike = Parameter(1.0 / 3.0)
+        cs2: ArrayLike = Parameter(1.0 / 3.0)
+
+    declared = dict(species.Fluid.declared_parameters())
+    again = dict(Radiation.declared_parameters())
+    assert list(again) == list(declared)
+    assert again["omega"] is declared["omega"]
+    assert (declared["w"].default, again["w"].default) == (0.0, 1.0 / 3.0)
+    copy = dict(Radiation.named("dr").declared_parameters())
+    assert copy["dr_w"].default == copy["dr_cs2"].default == 1.0 / 3.0
+
+
 def test_a_method_of_parameters_runs_on_the_host():
     """A quantity that reads parameters only is hoisted, and the kernel takes the frontier."""
 

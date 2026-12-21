@@ -194,6 +194,11 @@ solve_eb`).
   quantities carry the prefix `x_`, so a model may list one component
   several times (`LCDM.add(Fluid.named("dr"), name=...)`). Settings are
   shared, and a sum keeps its name.
+- A subclass that declares a base's parameter again replaces the
+  declaration in the base's place (`Component.declared_parameters`), and a
+  named copy keeps the new default: `docs/usage/models.md`'s dark
+  radiation is a `Fluid` with `w = cs2 = 1/3`. Until 2026-12-21 the base's
+  declaration won, and the fluid came out cold.
 
 ### components/species.py, gravity.py, interactions.py: the equations
 
@@ -459,8 +464,8 @@ generalised Gauss-Laguerre rule above, cached per `NQMAX`.
   every derivative test keeps, and `DIAG_KEEP` on `DIAG_A`. The fast suite's
   derivative tests take the `two_columns` fixture, which caps a thread at two
   columns. Tests marked `slow` (deselected by `addopts`) need kernels the
-  fast suite does not build. The fast suite has 135 tests, 15 on the GPU,
-  and `-m ""` runs all 151, 31 on the GPU.
+  fast suite does not build. The fast suite has 136 tests, 15 on the GPU,
+  and `-m ""` runs all 152, 31 on the GPU.
 - `test_the_suite_stays_within_its_kernel_budget` fails when a run built
   more kernels than `KERNEL_BUDGET`. `helpers.count_kernels` counts the
   cache misses of modax's private builders `make_graph_kernel` and

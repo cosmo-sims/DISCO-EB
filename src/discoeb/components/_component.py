@@ -523,17 +523,21 @@ class Component:
 
     @classmethod
     def declared_parameters(cls) -> list[tuple[str, ParameterDeclaration]]:
-        """The parameter attributes (:func:`Parameter`), in declaration order, base classes first."""
+        """The parameter attributes (:func:`Parameter`), in declaration order, base classes first.
+
+        A subclass that declares a base's parameter again replaces the
+        declaration in the base's place: another default, such as
+        radiation's ``w`` for a :class:`~discoeb.components.species.Fluid`.
+        """
 
         if cls._named_parameters is not None:
             return list(cls._named_parameters)
-        found, seen = [], set()
+        found = {}
         for klass in reversed(cls.__mro__):
             for attr, value in vars(klass).items():
-                if isinstance(value, ParameterDeclaration) and attr not in seen:
-                    seen.add(attr)
-                    found.append((attr, value))
-        return found
+                if isinstance(value, ParameterDeclaration):
+                    found[attr] = value
+        return list(found.items())
 
     def constants(self) -> dict[str, object]:
         """The settings and every other public numeric attribute: what ``self`` holds on the device."""
