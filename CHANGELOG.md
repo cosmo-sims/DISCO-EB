@@ -5,6 +5,22 @@ Releases are cut by python-semantic-release from the Conventional Commits on
 
 <!-- version list -->
 
+## v2.6.1 (2026-12-21)
+
+### Bug Fixes
+
+- **components**: Let a subclass reset a default
+  ([`42d6110`](https://github.com/cosmo-sims/DISCO-EB/commit/42d611092182ada1b311a756ef06370bf98fdbac))
+
+- **deps**: Raise modax and numba-enzyme floors
+  ([`4c684f1`](https://github.com/cosmo-sims/DISCO-EB/commit/4c684f1ad9dc5afbfc9a602c40442387a63379ad))
+
+### Documentation
+
+- **usage**: Show self-dragged dark radiation
+  ([`5365432`](https://github.com/cosmo-sims/DISCO-EB/commit/53654320fc81e0822b509138bdf7890d251d45c1))
+
+
 ## v2.6.0 (2026-12-21)
 
 ### Build System
