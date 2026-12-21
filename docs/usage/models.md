@@ -60,35 +60,67 @@ The methods compile to CUDA device code, so they must be written in plain Python
 plain loops with bounds fixed by settings are acceptable. A model missing a quantity that
 one of its components' methods requires as an input will error at compile time.
 
-For example, the following component defines a second dark matter species with a density parameter `omega_x` and an adiabatic initial condition for its density perturbation `delta_x`:
+For example, the following component adds a dark radiation species which
+feels a drag. It inherits from the built-in `Fluid` component, which evolves
+the density contrast $\delta$ and the velocity divergence $\theta$ of a
+fluid with equation of state $w$ and sound speed $c_s^2$. It sets the
+defaults of both inherited parameters to those of radiation,
+$w = c_s^2 = \tfrac{1}{3}$, and introduces one new cosmological parameter,
+the drag rate $\gamma$. The method `radiation` adds the inherited background
+density to the radiation density that sets the adiabatic initial conditions.
+The `drag` method contributes $-\gamma\theta$ to the conformal-time
+derivative of $\theta$, in addition to the inherited Euler equation. The new
+state and parameters are prefixed with `dr` so they remain unique. The new
+model is then solved for two cosmologies, one without the new species and
+one with a physical density $\omega_\mathrm{dr} = 2\times10^{-6}$ and a drag
+rate $\gamma = 10^{-2}\,\mathrm{Mpc}^{-1}$.
 
 ```python
 from jax.typing import ArrayLike
-from discoeb.components import Parameter, Species, State, contributes, derivative
+from discoeb import LCDM
+from discoeb.components import Parameter, contributes, derivative
+from discoeb.components.species import Fluid
 
-class SecondDarkMatter(Species):
-    delta_x = State(initial=lambda F: 0.75 * F[0])    # adiabatic mode
+class SelfDraggedDarkRadiation(Fluid):
+    # new defaults for the inherited parameters
+    w: ArrayLike = Parameter(1.0 / 3.0)
+    cs2: ArrayLike = Parameter(1.0 / 3.0)
+    # a new parameter: the drag rate in 1/Mpc
+    gamma: ArrayLike = Parameter(0.0)
 
-    omega_x: ArrayLike = Parameter(0.0)
+    # count the inherited density as radiation in the initial conditions
+    @contributes("rho_radiation")
+    def radiation(self, density):
+        return density
 
-    @contributes("rho", "rho_matter")
-    def rho_x(self, omega_x, a):
-        return omega_x / a**3
+    # add a drag to the inherited Euler equation
+    @derivative("theta")
+    def drag(self, theta, gamma):
+        return -gamma * theta
 
-    @contributes("delta_rho")
-    def delta_rho_x(self, rho_x, delta_x):
-        return rho_x * delta_x
-
-    @derivative("delta_x")
-    def continuity_x(self, h_prime):
-        return -0.5 * h_prime
-
-LCDM_X = LCDM.add(SecondDarkMatter, name="LCDM+x")
+# a name prefixes the generic states and parameters: dr_delta, dr_omega
+LCDM_DR = LCDM.add(SelfDraggedDarkRadiation.named("dr"), name="LCDM+dr")
 ```
 
-To swap in a theory of gravity, replace the `Background` or `Metric` components with new ones:
+The new model solves like a built-in one. The following solves it for a cosmology without the species and one with $\omega_\mathrm{dr} = 2 \times 10^{-6}$ and $\gamma = 10^{-2}\,\mathrm{Mpc}^{-1}$:
 
 ```python
-LCDM.swap(Background, MyBackground, name=...)
-LCDM.swap(Metric, MyMetric, name=...).
+import numpy as np
+from discoeb import solve_eb
+
+fiducial = LCDM_DR(
+    omega_b=0.02239, omega_c=0.12, omega_de=0.3108, dr_omega=0.0,
+    A_s=2.1e-9, n_s=0.966, T_cmb=2.7255, Y_He=0.2454, N_eff=3.046,
+)
+# cosmologies are immutable: replace returns a modified copy
+cosmologies = [fiducial, fiducial.replace(dr_omega=2.0e-6, dr_gamma=1.0e-2)]
+
+k = np.geomspace(1e-4, 1.0, 64)    # wavenumbers in 1/Mpc
+a = np.geomspace(1e-6, 1.0, 100)   # scale factors, ending today
+
+values = solve_eb(
+    cosmologies, k, a,
+    keep=("delta_c", "dr_delta", "dr_theta"),
+)
+# values.shape == (2, 3, 64, 100): (cosmology, quantity, k, a)
 ```
