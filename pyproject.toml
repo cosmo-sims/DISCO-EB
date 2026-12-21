@@ -36,10 +36,12 @@ dependencies = [
     # sensitivities. 0.7.0 for the solve of several blocks, set_precision,
     # fuse_stages, stage_loop, node_times and save_states, and
     # by_forward_mode(independent_rows=True), which solve_eb's reverse mode
-    # uses. modax brings numba-cuda-mlir.
-    "modax-solvers>=0.7.0",
-    # 0.3.0 for the O3 prepasses the kernels need and Blackwell support.
-    "numba-enzyme-cuda>=0.3.3",
+    # uses, and 0.8.0 for the second-order sensitivities. modax brings
+    # numba-cuda-mlir.
+    "modax-solvers>=0.8.0",
+    # 0.3.0 for the O3 prepasses the kernels need and Blackwell support,
+    # 0.4.0 for the nested jvp sweeps of a second derivative.
+    "numba-enzyme-cuda>=0.4.0",
     # dataclass_transform, which lets a type checker read a model's
     # parameters (typing has it from 3.11)
     "typing-extensions>=4.1; python_version < '3.11'",

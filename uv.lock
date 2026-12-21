@@ -992,6 +992,9 @@ nvcc = [
 nvrtc = [
     { name = "nvidia-cuda-nvrtc", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux') or (platform_machine == 'AMD64' and sys_platform == 'win32')" },
 ]
+nvvm = [
+    { name = "nvidia-nvvm", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux') or (platform_machine == 'AMD64' and sys_platform == 'win32')" },
+]
 
 [[package]]
 name = "cvxopt"
@@ -1151,8 +1154,8 @@ requires-dist = [
     { name = "jax", specifier = ">=0.6.2" },
     { name = "jax", extras = ["cuda12"], marker = "extra == 'cuda12'", specifier = ">=0.6.2" },
     { name = "jax", extras = ["cuda13"], marker = "python_full_version >= '3.11' and extra == 'cuda13'", specifier = ">=0.9.1" },
-    { name = "modax-solvers", specifier = ">=0.7.0" },
-    { name = "numba-enzyme-cuda", specifier = ">=0.3.3" },
+    { name = "modax-solvers", specifier = ">=0.8.0" },
+    { name = "numba-enzyme-cuda", specifier = ">=0.4.0" },
     { name = "numpy", specifier = ">=2.2.6" },
     { name = "typing-extensions", marker = "python_full_version < '3.11'", specifier = ">=4.1" },
 ]
@@ -2579,9 +2582,10 @@ wheels = [
 
 [[package]]
 name = "modax-solvers"
-version = "0.7.0"
+version = "0.8.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
+    { name = "cuda-toolkit", version = "13.2.1", source = { registry = "https://pypi.org/simple" }, extra = ["nvvm"], marker = "python_full_version >= '3.11'" },
     { name = "cvxopt" },
     { name = "jax", version = "0.6.2", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.11'" },
     { name = "jax", version = "0.10.2", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.11'" },
@@ -2599,9 +2603,9 @@ dependencies = [
     { name = "scipy", version = "1.17.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version == '3.11.*'" },
     { name = "scipy", version = "1.18.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/ca/55/72256e3cb1455ba84a2fe48b57d7b24bc0aae7be5c24eefd8176cfb091f2/modax_solvers-0.7.0.tar.gz", hash = "sha256:16d6d83eee9c1c043d30f43ee6dd4609d400290a25ebac394811dc5d4db712a2", size = 140526, upload-time = "2026-11-28T19:58:22.939Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/e4/2f/698b68cf912bccdafcf22b54a224595352bc30c5a4f7eaba9493166a84ef/modax_solvers-0.8.0.tar.gz", hash = "sha256:4e8882f779d424f8f9b53d2132e23e265bccf115daed6b833a8d634b67f8f384", size = 151311, upload-time = "2026-12-21T17:55:34.745Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/16/b9/53632c350830417c95a0c26c7868ae6cbafb18c943886f5cb5be1e15c91a/modax_solvers-0.7.0-py3-none-any.whl", hash = "sha256:4da7eeaefa398f28ae1815f2931bd87597c11786dce44a98709b101a1bea3efa", size = 105775, upload-time = "2026-11-28T19:58:21.495Z" },
+    { url = "https://files.pythonhosted.org/packages/5d/ad/e77dd0809ebe2df3e2f31902cca1fdf02eb41f429fe808436d058a3e2550/modax_solvers-0.8.0-py3-none-any.whl", hash = "sha256:0417ba6ceb678ca77f12aa4be9b05cc3ac602fa0180dbd7e2e64ee43c5a0ef5d", size = 113311, upload-time = "2026-12-21T17:55:33.395Z" },
 ]
 
 [[package]]
@@ -2858,15 +2862,15 @@ cu13 = [
 
 [[package]]
 name = "numba-enzyme-cuda"
-version = "0.3.3"
+version = "0.4.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "llvmlite" },
     { name = "numba" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/be/93/3f98f3e34c35669930a1b2c8de1d81a3a270de9190f31fdc56220995da53/numba_enzyme_cuda-0.3.3.tar.gz", hash = "sha256:f084f9f002346e3f53a0eef959d779c9cecb77cba6f95ef97728e05f43b3dcb5", size = 156753, upload-time = "2026-12-09T12:06:15.308Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/af/4e/e8499020c80392f6aabc64e834e06df5dbf1eccc07a0ea98e7ea60d78a7a/numba_enzyme_cuda-0.4.0.tar.gz", hash = "sha256:1757f32214263aa79c64f7bc374348c597782479e4f412de12c55133ac929a0d", size = 160793, upload-time = "2026-12-21T18:18:33.27Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/80/69/9ecdccfe79848ca696f2a15d16ee6e382a489a1fbf8ce3a317ef956aec6a/numba_enzyme_cuda-0.3.3-py3-none-manylinux_2_34_x86_64.whl", hash = "sha256:f5cef4bbf333171df8d1f6353a603ad6e50f9a3f396ad894d242a2250f4f8d22", size = 56077083, upload-time = "2026-12-09T12:06:12.52Z" },
+    { url = "https://files.pythonhosted.org/packages/ef/e9/639c04ba003921bd1f64d420ec0e7fc5b2dc667325a6faab4459ee40b95e/numba_enzyme_cuda-0.4.0-py3-none-manylinux_2_34_x86_64.whl", hash = "sha256:0a0a7e6444ac78064e63390887b117f314fc51d615ead3a3aeda425fd67ff38f", size = 56079618, upload-time = "2026-12-21T18:18:30.797Z" },
 ]
 
 [[package]]
