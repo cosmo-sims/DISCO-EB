@@ -57,7 +57,7 @@ def solve_matter_power_spectrum(cosmology):
         k,
         [1.0],                        # today
         keep=("delta_c", "delta_b"),
-        thermo_weight=0.1,            # a looser recombination history suffices
+        thermo_weight=0.3,            # a looser recombination history suffices
     )
     delta_c, delta_b = jnp.unstack(values[0, :, :, -1])
     return matter_power_spectrum(

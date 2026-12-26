@@ -71,5 +71,6 @@ The default recombination code is RECFAST, as in CLASS. To implement another mod
 `xe_rec`, the matter temperature `Tmat` and its rate `dTm_dz`.
 
 For the matter power spectrum a looser recombination history suffices.
-`solve_eb(..., thermo_weight=0.1)` lowers the block's weight in the error
-norm and saves steps.
+`solve_eb(..., thermo_weight=0.3)` lowers the block's weight in the error
+norm and saves steps. A weight of 0.1 is too loose: it leaves `P(k)` up to
+6e-4 off.

@@ -12,6 +12,7 @@ import functools
 import numpy as np
 import pytest
 from helpers import (
+    MATTER_THERMO_WEIGHT,
     PK_KEEP,
     REFERENCE_COSMOLOGY,
     _class_base,
@@ -39,9 +40,6 @@ MODEL_BOUNDS = {
     "lcdm-m_nu": {"m_nu": (0.02, 0.6)},
 }
 """Each model's own parameters. ``w_DE_0 + w_DE_a`` stays below -0.2 in the box."""
-
-MATTER_THERMO_WEIGHT = 0.1
-"""The thermal error weight of the P(k) solves, as ``_matter_power`` sets it."""
 
 
 def _model(name):
@@ -89,13 +87,13 @@ def _matter_power_and_steps(model, cosmologies, **options):
 
     from discoeb.solver._kernel import _keep_hook
 
+    options.setdefault("thermo_weight", MATTER_THERMO_WEIGHT)
     batch = cosmologies_of(model, cosmologies)
     pk = np.asarray(jax.block_until_ready(_matter_power(SWEEP_K, batch, **options)))
     (_, _, stats), _, k_sorted = _solve_batch(
         model,
         batch,
         SWEEP_K,
-        thermo_weight=MATTER_THERMO_WEIGHT,
         save_hook=_keep_hook(model.resolved(), (), PK_KEEP),
         save_history=False,
         return_stats=True,
@@ -263,49 +261,22 @@ CONVERGENCE_COSMOLOGIES = {
 """One cosmology per model for the self-convergence test: Planck 2018, with
 a CPL fluid that stays above -1, or one massive species of 0.06 eV."""
 
-TIGHT = {"rtol": 1.0e-7, "atol": 1.0e-9, "max_steps": 200_000}
-"""Solver settings of the converged reference: 1000 times tighter than the defaults."""
+TIGHT = {"rtol": 1.0e-6, "atol": 1.0e-8, "thermo_weight": 0.1, "max_steps": 200_000}
+"""Solver settings of the converged reference: 100 times tighter than the defaults.
 
-TIGHTER = {"rtol": 1.0e-6, "atol": 1.0e-8, "max_steps": 200_000}
-"""The converged reference of the models outside :data:`TIGHTEST`: 100 times tighter."""
-
-TIGHTEST = ("lcdm",)
-
-
-def _converged_matter_power(model, cosmology):
-    """``P(k)`` at :data:`SWEEP_K` at :data:`TIGHT` settings, from the final state.
-
-    This reads the CDM and baryon contrasts today off the history solve and
-    weights them as ``matter_power_spectrum`` does. Also returns the loop
-    steps.
-    """
-
-    from helpers import _solve_batch
-
-    c = cosmologies_of(model, cosmology)
-    (hist, stats), prepared, k_sorted = _solve_batch(
-        model, (c,), SWEEP_K, return_stats=True, **TIGHT
-    )
-    # SWEEP_K is ascending, so k_sorted is SWEEP_K
-    final = np.asarray(hist).reshape(len(k_sorted), -1, prepared.model.nvar)[:, -1]
-    index = prepared.model.index
-    omega_c, omega_b = c.omega_c, c.omega_b
-    delta_m = (
-        omega_c * final[:, index["delta_c"]] + omega_b * final[:, index["delta_b"]]
-    ) / (omega_c + omega_b)
-    k = np.asarray(k_sorted)
-    pk = 2.0 * np.pi**2 / k**3 * c.A_s * (k / c.k_p) ** (c.n_s - 1.0) * delta_m**2
-    return pk, np.asarray(stats["loop_steps"])
+It is as tight as single precision allows: at ``rtol = 1e-7``, or at a
+background weight of 0.3, the solve runs out of steps and returns NaN. In
+double precision this reference was within 1e-5 of one at 1e-7 (LCDM,
+W0WACDM and LCDM_MNU, 2026-12-26)."""
 
 
 SELF_CONVERGENCE_GATE = 3.0e-4
 """Largest ``|P / P_converged - 1|`` of a default solve against :data:`TIGHT`.
 
-Measured 2026-11-13 over 64 modes: 1.9e-4 (LCDM, at k = 0.011), 1.3e-4
-(W0WACDM, k = 0.005), 1.8e-4 (LCDM_MNU, k = 0.019), median 1.8e-5, and
-1.4e-5 above k = 0.3. The converged solve differs from CLASS by 3.4e-3 to
-3.6e-3 like the default one, so the CLASS gap is not the solver's tolerance.
-The tight solve takes 3000 (LCDM) to 13000 (LCDM_MNU) steps: ``pytest -m slow``.
+Measured 2026-12-26 on a P100 over 64 modes: 1.6e-4 (LCDM), 1.5e-4 (W0WACDM),
+1.7e-4 (LCDM_MNU), median 4e-5. The converged solve differs from CLASS by
+3.4e-3 to 3.6e-3 like the default one (2026-11-13), so the CLASS gap is not
+the solver's tolerance. ``pytest -m slow``.
 """
 
 
@@ -319,22 +290,13 @@ was not confirmed."""
 
 
 def check_self_convergence(name):
-    """A default-tolerance ``P(k)`` agrees with a converged solve.
-
-    For LCDM 1000 times tighter (:data:`TIGHT`), for the other models 100
-    times tighter (:data:`TIGHTER`).
-    """
+    """A default-tolerance ``P(k)`` agrees with a converged solve (:data:`TIGHT`)."""
 
     cosmology = CONVERGENCE_COSMOLOGIES[name]
     pk, _ = _matter_power_and_steps(_model(name), [cosmology])
-    if name in TIGHTEST:
-        converged, steps = _converged_matter_power(_model(name), cosmology)
-        assert steps.max() < TIGHT["max_steps"]
-    else:
-        converged, steps = _matter_power_and_steps(_model(name), [cosmology], **TIGHTER)
-        converged = converged[0]
-        assert steps.max() < TIGHTER["max_steps"]
-    rel = np.abs(pk[0] / converged - 1.0)
+    converged, steps = _matter_power_and_steps(_model(name), [cosmology], **TIGHT)
+    assert steps.max() < TIGHT["max_steps"]
+    rel = np.abs(pk[0] / converged[0] - 1.0)
     order = np.argsort(rel)
     j, second = int(order[-1]), int(order[-2])
     assert rel[second] < SELF_CONVERGENCE_GATE, (

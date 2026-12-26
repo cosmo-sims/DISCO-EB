@@ -28,7 +28,7 @@ def matter_power_spectrum(
     :func:`~discoeb.solver.solve_eb` at the scale factor of interest, 1
     for today, and pass their values there::
 
-        values = solve_eb(cosmology, k, [1.0], keep=("delta_c", "delta_b"), thermo_weight=0.1)
+        values = solve_eb(cosmology, k, [1.0], keep=("delta_c", "delta_b"), thermo_weight=0.3)
         delta_c, delta_b = jnp.unstack(values[0, :, :, -1])
         pk = matter_power_spectrum(
             k,

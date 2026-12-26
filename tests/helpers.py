@@ -603,6 +603,13 @@ def by_name(values, keep):
     return dict(zip(keep, np.moveaxis(np.asarray(values), 1, 0)))
 
 
+MATTER_THERMO_WEIGHT = 0.3
+"""The background's error weight of the P(k) solves, as the documentation
+recommends for them. At 0.1 a default solve is 5e-4 from a converged one,
+since the optical depth starts at ``a = 6e-4`` and no longer holds the
+background's error down before it."""
+
+
 def _matter_power(k_values, batch, a=1.0, keep=PK_KEEP, **options):
     """``P(k)`` of a cosmology or a list of them as a user computes it: ``solve_eb``, then the spectrum.
 
@@ -622,7 +629,7 @@ def _matter_power(k_values, batch, a=1.0, keep=PK_KEEP, **options):
     from discoeb.solver._solver import solve_eb
 
     cosmologies = [batch] if isinstance(batch, Model) else list(batch)
-    options.setdefault("thermo_weight", 0.1)
+    options.setdefault("thermo_weight", MATTER_THERMO_WEIGHT)
     values = solve_eb(batch, k_values, np.atleast_1d(a), keep=keep, **options)
     today = {name: values[:, keep.index(name), :, -1] for name in PK_KEEP}
     params = {

@@ -7,6 +7,7 @@ from helpers import (
     DENSITY_PARAMETERS,
     DIAG_A,
     MATTER_POWER_K,
+    MATTER_THERMO_WEIGHT,
     MORE_PARAMETER_CASES,
     PK_KEEP,
     REFERENCE_COSMOLOGY,
@@ -271,7 +272,9 @@ def test_matter_power_spectrum_under_jit(two_columns):
         traces.append(cosmology)
         batch = cosmologies_of(LCDM, [cosmology])
         keep = PK_KEEP
-        values = solve_eb(batch, SOLVE_EB_K, [1.0], keep=keep, thermo_weight=0.1)
+        values = solve_eb(
+            batch, SOLVE_EB_K, [1.0], keep=keep, thermo_weight=MATTER_THERMO_WEIGHT
+        )
         today = dict(zip(keep, jnp.unstack(values[0, :, :, -1])))
         params = {
             key: getattr(batch[0], key)

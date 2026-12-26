@@ -468,7 +468,7 @@ solve_eb`).
 
 `matter_power_spectrum(k, *, delta_c, delta_b, omega_c, omega_b, A_s, n_s,
 k_p)` is one cosmology's linear CDM and baryon `P(k)` from the contrasts
-`solve_eb` keeps (`thermo_weight=0.1` suffices for it). A batch is a
+`solve_eb` keeps (`thermo_weight=0.3` suffices for it). A batch is a
 `jax.vmap` over the keyword arguments with `in_axes=(None,)`.
 
 ### components/_util.py
