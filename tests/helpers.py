@@ -311,6 +311,10 @@ class Quintessence(Species):
     density is ``phi'^2 / (6 H100^2 a^2) + V``. The perturbation obeys
     ``dphi'' + 2 aH dphi' + (k^2 + 3 H100^2 a^2 V_phiphi) dphi = -h' phi' /
     2``. The field starts frozen.
+
+    The rates are over ``a`` before their products: the derivative of ``x /
+    (H100^2 a^2)`` divides by ``(H100^2 a^2)^2``, below single precision at
+    early times, and comes out NaN.
     """
 
     phi = State()
@@ -331,7 +335,8 @@ class Quintessence(Species):
         return lam * lam * V
 
     def kinetic(self, phidot, a):
-        return phidot * phidot / (6.0 * H100_SQ * a * a)
+        rate = phidot / a
+        return rate * rate / (6.0 * H100_SQ)
 
     @contributes("rho")
     def rho(self, kinetic, V):
@@ -343,11 +348,11 @@ class Quintessence(Species):
 
     @contributes("delta_rho")
     def delta_rho(self, phidot, ddphi, a, V_phi, dphi):
-        return phidot * ddphi / (3.0 * H100_SQ * a * a) + V_phi * dphi
+        return (phidot / a) * (ddphi / a) / (3.0 * H100_SQ) + V_phi * dphi
 
     @contributes("momentum")
     def momentum(self, k, phidot, dphi, a):
-        return k * k * phidot * dphi / (3.0 * H100_SQ * a * a)
+        return (phidot / a) * (dphi / a) * (k * k / (3.0 * H100_SQ))
 
     @derivative("phi")
     def d_phi(self, phidot):
