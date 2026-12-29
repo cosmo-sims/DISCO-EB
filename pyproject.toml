@@ -36,10 +36,10 @@ dependencies = [
     # sensitivities. 0.7.0 for the solve of several blocks, set_precision,
     # fuse_stages, stage_loop, node_times and save_states, and
     # by_forward_mode(independent_rows=True), which solve_eb's reverse mode
-    # uses, 0.8.0 for the second-order sensitivities, and 0.9.0 for the CPU
-    # and HIP targets (modax.device, modax.target). modax brings
-    # numba-cuda-mlir.
-    "modax-solvers>=0.9.0",
+    # uses, 0.8.0 for the second-order sensitivities, 0.9.0 for the CPU
+    # and HIP targets (modax.device, modax.target), and 0.10.0 for
+    # sens_error_control="scaled". modax brings numba-cuda-mlir.
+    "modax-solvers>=0.10.0",
     # 0.3.0 for the O3 prepasses the kernels need and Blackwell support,
     # 0.4.0 for the nested jvp sweeps of a second derivative, 0.5.0 for the
     # sweeps of the CPU and HIP targets.
@@ -62,8 +62,8 @@ cuda13 = ["jax[cuda13]>=0.9.1; python_version >= '3.11'"]
 # modax's extras for its CPU and HIP (AMD GPU) targets, chosen with
 # MODAX_TARGET. The override of numba and llvmlite below lifts their caps in
 # this project's own environment, not in a pip install.
-cpu = ["modax-solvers[cpu]>=0.9.0"]
-hip = ["modax-solvers[hip]>=0.9.0"]
+cpu = ["modax-solvers[cpu]>=0.10.0"]
+hip = ["modax-solvers[hip]>=0.10.0"]
 
 [dependency-groups]
 # The docs build (Sphinx, MyST and autodoc) imports the package, so its

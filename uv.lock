@@ -1160,9 +1160,9 @@ requires-dist = [
     { name = "jax", specifier = ">=0.6.2" },
     { name = "jax", extras = ["cuda12"], marker = "extra == 'cuda12'", specifier = ">=0.6.2" },
     { name = "jax", extras = ["cuda13"], marker = "python_full_version >= '3.11' and extra == 'cuda13'", specifier = ">=0.9.1" },
-    { name = "modax-solvers", specifier = ">=0.9.0" },
-    { name = "modax-solvers", extras = ["cpu"], marker = "extra == 'cpu'", specifier = ">=0.9.0" },
-    { name = "modax-solvers", extras = ["hip"], marker = "extra == 'hip'", specifier = ">=0.9.0" },
+    { name = "modax-solvers", specifier = ">=0.10.0" },
+    { name = "modax-solvers", extras = ["cpu"], marker = "extra == 'cpu'", specifier = ">=0.10.0" },
+    { name = "modax-solvers", extras = ["hip"], marker = "extra == 'hip'", specifier = ">=0.10.0" },
     { name = "numba-enzyme-cuda", specifier = ">=0.5.0" },
     { name = "numpy", specifier = ">=2.2.6" },
     { name = "typing-extensions", marker = "python_full_version < '3.11'", specifier = ">=4.1" },
@@ -2604,7 +2604,7 @@ wheels = [
 
 [[package]]
 name = "modax-solvers"
-version = "0.9.0"
+version = "0.10.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "cuda-toolkit", version = "13.2.1", source = { registry = "https://pypi.org/simple" }, extra = ["nvvm"], marker = "python_full_version >= '3.11' and sys_platform != 'darwin'" },
@@ -2625,9 +2625,9 @@ dependencies = [
     { name = "scipy", version = "1.17.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version == '3.11.*'" },
     { name = "scipy", version = "1.18.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/fe/f1/638b04552dd49c87d315e39e22167a7a6b4a7f1f25ddb55a1650bdfc1d6f/modax_solvers-0.9.0.tar.gz", hash = "sha256:e739eca27eed00279e8c0949e6006ca9954531d2cb26109a2427d9e50a4c52fa", size = 191512, upload-time = "2026-12-26T12:45:34.67Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/70/7d/6fd9035b4f1dd439f73177a80f2765ea2a54cae54105f626a6e9dffd4469/modax_solvers-0.10.0.tar.gz", hash = "sha256:98837b40b0e84f151fb3f6d9646b0f9484291861d6f3c16a9c0b02cceb096ecf", size = 198080, upload-time = "2026-12-29T18:03:18.51Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/2c/1c/e6c1fe6d21a56f22a4d3f34c946c696b8c0e8129f7e8aa53d858d78f0a47/modax_solvers-0.9.0-py3-none-any.whl", hash = "sha256:b304defa776eb64e7d741fe1df82da90d59044d09dcec7c671623026c7e372b0", size = 152398, upload-time = "2026-12-26T12:45:33.236Z" },
+    { url = "https://files.pythonhosted.org/packages/ba/0e/d827f3ba6cc8d9d1fcb208f253267bff0e122a62b03a1f6c350add0b4ca9/modax_solvers-0.10.0-py3-none-any.whl", hash = "sha256:d512b53a66799b73e3fc60f3e130b8bf3772b08411925e4ad0ceb6d8ee643b0b", size = 155622, upload-time = "2026-12-29T18:03:17.245Z" },
 ]
 
 [package.optional-dependencies]

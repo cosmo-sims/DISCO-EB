@@ -67,8 +67,8 @@ uv run --no-sync sphinx-build -W docs docs/_build/html   # as CI builds it
 ```
 
 Requires Python >= 3.10 (`.python-version` pins 3.13). modax-solvers and
-numba-enzyme-cuda come from PyPI, modax at 0.9.0 or later, the first
-release with the CPU and HIP targets. To develop against a modax checkout,
+numba-enzyme-cuda come from PyPI, modax at 0.10.0 or later, the first
+release with `sens_error_control="scaled"`. To develop against a modax checkout,
 `uv pip install --no-deps -e ../modax`, which the next `uv sync` undoes. Never
 replace `site-packages/numba_enzyme` by a
 symlink into a checkout, since a later sync uninstalls through it.
