@@ -309,13 +309,20 @@ def test_matter_power_spectrum_under_jit(two_columns):
     assert float(slope) == 0.0
 
 
-MORE_PK_GATES: dict = {"z_re": 1.0e-2}
-"""``dP/dz_re`` is gated loosely because its central difference is the noisy
-side. ``z_re`` moves ``sum P`` by 1.4e-5 of itself per unit, so rounding
-noise of 1e-7 in the converged solves moves the difference by half a
-percent: -47.49 in CAMB's convention and -47.75 in the plain one, where the
-sensitivity is -47.43 at rtol 1e-6 and -47.44 at the default in both
-(2026-11-17)."""
+MORE_PK_GATES: dict = {"z_re": 5.0e-3}
+"""``dP/dz_re`` is gated loosely because its finite difference is the noisy
+side: ``z_re`` moves ``sum P`` by 1.4e-5 of itself per unit, and two
+converged solves differ by a few 1e-7 in rounding. Its slope comes from
+:data:`Z_RE_SOLVES` solves instead, at :data:`Z_RE_TOL`."""
+
+Z_RE_TOL = 3.0e-5
+"""The tolerance of those solves. The slope is within 0.24 percent of the
+sensitivity at ``z_re`` = 7, 7.67 and 9. At 3e-6 and below rounding errors
+grow with the steps and bias it by 1 percent and more. In double precision the
+slope at 1e-6 is the sensitivity to 0.05 percent (2026-12-28)."""
+
+Z_RE_SOLVES = 256
+"""The solves, spread over the step about ``z_re``, whose fitted cubic gives ``dP/dz_re``."""
 
 
 @pytest.mark.gpu
@@ -345,10 +352,33 @@ def test_more_parameters_matter_power(name):
     # Converged differences: some of these parameters move P(k) by 1e-5 of
     # itself over the step, the noise of a default-tolerance solve.
     converged = dict(rtol=1.0e-6, atol=1.0e-6, max_steps=200_000)
-    finite = (
-        float(total_power(p0 + step, **converged))
-        - float(total_power(p0 - step, **converged))
-    ) / (2.0 * step)
+    if name == "z_re":
+        offsets = np.linspace(-step, step, Z_RE_SOLVES)
+        totals = np.concatenate(
+            [
+                np.asarray(
+                    _matter_power(
+                        MATTER_POWER_K,
+                        cosmologies_of(
+                            model,
+                            [{**cosmology, name: float(p0) + dz} for dz in some],
+                        ),
+                        a=a,
+                        keep=keep,
+                        rtol=Z_RE_TOL,
+                        atol=Z_RE_TOL,
+                    ),
+                    dtype=np.float64,
+                ).sum(axis=-1)
+                for some in np.split(offsets, Z_RE_SOLVES // 32)
+            ]
+        )
+        finite = np.polynomial.Polynomial.fit(offsets, totals, 3).deriv()(0.0)
+    else:
+        finite = (
+            float(total_power(p0 + step, **converged))
+            - float(total_power(p0 - step, **converged))
+        ) / (2.0 * step)
     rel = abs(grad - finite) / abs(finite)
     print(f"d(sum P)/d{name}: {grad:.8e} against {finite:.8e}, relative {rel:.3g}")
     assert rel < MORE_PK_GATES.get(name, 1.0e-3), (

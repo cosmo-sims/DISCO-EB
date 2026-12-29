@@ -302,18 +302,17 @@ solve_eb`).
 
 - `Recombination` is the interface a recombination code fills. It holds
   the conformal time `tau` (rate one, from the radiation era's closed form)
-  and the optical depth `kappa`, provides `opacity`, `cs2`, `xe` and the
+  and the optical depths `kappa` and `kappa_reio`, provides `opacity`, `cs2`, `xe` and the
   quantities a code's rates read (`zred`, `Hz`, `n_H`), and its `z_re`
   parameter centres CAMB's tanh reionization (0: none). A subclass provides
   `xe_rec`, `Tmat` and `dTm_dz` from states of its own.
 - `RECFAST` (`recfast.py`) is the one code, with `thermo = (x_H, x_He,
   T_m)`. The built-in models list it as their last
   component, and `swap` replaces it like any other.
-  `ReionizationDepth` adds the state `kappa_reio`, whose value today is
-  `tau_reio`. A launch weights it by `REIO_ERROR_WEIGHT` = 1e4, so that the
-  steps resolve the derivative in `z_re`. The state and its weight make a
-  solve slower, so a model adds it only when it needs `tau_reio` or that
-  derivative (`LCDM.add(ReionizationDepth, name=...)`).
+- `Recombination`'s state `kappa_reio` is `tau_reio` today. A launch weights
+  it by `REIO_ERROR_WEIGHT` = 1e4, which makes the background's steps
+  resolve reionization: without it EE at l = 18 is 0.9 percent off. It was a
+  component of its own, `ReionizationDepth`, which is now empty.
 - The rates take powers through shared logarithms (`exp(b * log(x))`, `x
   sqrt(x)` for `x^1.5`): libdevice's `powf` dominated the block's step.
 - Hydrogen leaves Saha equilibrium by redshift (`Z_H_SAHA_END`, blended over
@@ -382,12 +381,18 @@ solve_eb`).
   steps its stages in a loop (`Rodas5P(stage_loop=True)`): unrolled, its
   3500-instruction recombination rates stalled the step on instruction
   fetches while the wave modes waited for its nodes. It
-  integrates once per cosmology and publishes `u` at each of its steps and
-  at `NODE_TIMES` scale factors inside them (modax's `node_times`), at most
-  `BACKGROUND_NODES` nodes, with slopes. It saves at the two ends alone
+  integrates once per cosmology and publishes `u` at each of its steps, at
+  most `BACKGROUND_NODES` nodes, with slopes. It saves at the two ends alone
   (`save_ends`) unless the caller asks for its history (the tests' joint
   history). The perturbations of
-  every (wave mode, cosmology) pair read its cubic Hermite interpolant. Rows
+  every (wave mode, cosmology) pair read its cubic Hermite interpolant
+  at every stage. The error estimate watches the state, which reionization
+  hardly moves, so a mode crosses it in a step or two. That is right for the
+  state and wrong for `dP/dz_re`, by 53 percent at the worst wave number. A
+  derivative's solve therefore holds each column to `rtol` relative to its
+  own size (modax's `sens_error_control="scaled"`), which leaves 0.1 percent,
+  and its steps differ from the plain solve's. The background's columns stay
+  out of its steps: `"scaled"` gave NaN there in single precision. Rows
   go `k_idx * n_cosmo + cosmology_idx`, and the highest wave modes launch
   first. `_error_weights` builds the error weights: named states or arrays,
   then `thermo_weight` for the background and `REIO_ERROR_WEIGHT` for

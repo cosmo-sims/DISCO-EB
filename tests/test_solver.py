@@ -93,13 +93,13 @@ def test_two_copies_share_a_model():
 
 def test_the_initial_state_is_the_models():
     _, y0 = packed(LCDM, cosmologies_of(LCDM, COSMOLOGY), [1e-2, 1e-1])
-    assert y0.shape == (2, 55) and np.isfinite(y0).all()
+    assert y0.shape == (2, 56) and np.isfinite(y0).all()
     np.testing.assert_allclose(y0[:, 0], -1.0, rtol=1e-3)  # eta ~ -1
     # the thermal state: the conformal time of the radiation era, the optical
-    # depth, then RECFAST's
+    # depth and reionization's, then RECFAST's
     assert np.all((0.05 < y0[:, 50]) & (y0[:, 50] < 0.2))
     np.testing.assert_allclose(
-        y0[:, 51:], [[0.0, 1.0, 2.0, COSMOLOGY["T_cmb"] / A_START]] * 2
+        y0[:, 51:], [[0.0, 0.0, 1.0, 2.0, COSMOLOGY["T_cmb"] / A_START]] * 2
     )
 
 
@@ -240,23 +240,22 @@ def test_the_background_publishes_the_thermal_quantities():
 
     nvar = len(LCDM.state_names())
     model, kernels = joint_kernel(LCDM)
-    assert model.nvar == nvar + 5
+    assert model.nvar == nvar + 6
     # nothing declares the split: the trace finds the states that read no
     # wave number and the fewest quantities the perturbations need of them
     background, others = model.stages()
-    assert background == ("tau", "kappa", "thermo")
+    assert background == ("tau", "kappa", "kappa_reio", "thermo")
     # the scale factor is the time itself, and the conformal time a state
     assert model.published() == ("tau", "opacity", "cs2")
     # a save hook may name any background state, so each is in what the
-    # perturbations read: tau, opacity, cs2, kappa, thermo_0 .. thermo_2
-    assert kernels.states == (0, 3, 4, 5, 6)
-    # the reionization depth is a background state a model adds
+    # perturbations read: tau, opacity, cs2, kappa, kappa_reio, thermo_0 .. thermo_2
+    assert kernels.states == (0, 3, 4, 5, 6, 7)
+    # the component that once added kappa_reio adds nothing
     with_depth = joint_model(LCDM.add(ReionizationDepth, name="LCDM+reio"))
-    assert with_depth.stages()[0] == ("kappa_reio", "tau", "kappa", "thermo")
-    assert with_depth.published() == model.published()
+    assert with_depth.stages() == model.stages()
     assert kernels.n == nvar
     # the thermal states stay last
-    assert model.state_indices(background) == list(range(nvar, nvar + 5))
+    assert model.state_indices(background) == list(range(nvar, nvar + 6))
     # the perturbations, as the model's sparsity traces them: 173 entries
     # (165 and the slip's reading of h' under the radiation streaming approximation), 11 colours
     main = sparsity.normalize_sparsity(kernels.sparsity, kernels.n)
@@ -306,7 +305,7 @@ class Ageing(Interaction):
 def test_a_state_that_reads_no_wave_number_joins_the_background():
     model = joint_model(LCDM_T)
     background, perturbations = model.stages()
-    assert background == ("t", "tau", "kappa", "thermo")
+    assert background == ("t", "tau", "kappa", "kappa_reio", "thermo")
     assert "t" not in perturbations and "delta_c" in perturbations
     # nobody reads it, so the perturbations are handed what LCDM's are
     assert model.published() == ("tau", "opacity", "cs2")
@@ -326,7 +325,7 @@ def test_a_background_state_the_perturbations_read_is_published():
 def test_the_field_is_background_and_its_perturbation_is_not():
     model = joint_model(QCDM)
     background, perturbations = model.stages()
-    assert background == ("phi", "phidot", "tau", "kappa", "thermo")
+    assert background == ("phi", "phidot", "tau", "kappa", "kappa_reio", "thermo")
     assert {"dphi", "ddphi"} <= set(perturbations)
     # the perturbations read the field's velocity itself, and the potential
     # stands for the field: its slope and curvature follow from it
@@ -624,11 +623,12 @@ def test_reionization_derivative():
     assert np.isfinite(tangent).all()
     value = np.abs(np.asarray(values(p0)))
     # While the step is under way a difference over a unit of z_re, itself
-    # twice the step's width, is not the derivative (15 percent off for
-    # kappa_reio), so the depth is compared once every step is over, z < 3.
+    # twice the step's width, is not the derivative (15 percent off for both
+    # depths, 2 percent for kappa over a quarter of a unit), so the depths are
+    # compared once every step is over, z < 3.
     settled = DIAG_A > 0.25
     for q, quantity in enumerate(REIO_NAMES):
-        at = settled if quantity == "kappa_reio" else slice(None)
+        at = settled if quantity in ("kappa", "kappa_reio") else slice(None)
         scale = np.abs(value[0, q][:, at]).max()
         err = np.abs(tangent[0, q][:, at] - finite[0, q][:, at]).max()
         signal = np.abs(finite[0, q][:, at]).max()
@@ -641,7 +641,13 @@ def test_reionization_derivative():
             # one as small.
             assert err * step < 1.0e-5 * scale, f"d{quantity}/d{name}"
             continue
-        assert err < 1.0e-3 * signal, (
+        bound = 1.0e-3 * signal
+        if quantity == "kappa":
+            # It is 39 by then and moves by 0.01, so the difference carries its
+            # rounding, a few units in the last place: 1.9e-3 of the change in
+            # single precision against 6e-4 in double, kappa_reio's in both.
+            bound += 4.0 * np.finfo(np.float32).eps * scale / step
+        assert err < bound, (
             f"d{quantity}/d{name}: {err / signal:.3g} of its largest central difference"
         )
 
@@ -698,7 +704,12 @@ def test_components_from_outside_leave_the_solve_unchanged():
     from discoeb import derived_parameters, solve_eb
 
     lcdm = cosmologies_of(LCDM, COSMOLOGY)
-    plain = by_name(solve_eb(lcdm, SOLVE_K, SOLVE_A, keep=DIAG_KEEP), DIAG_KEEP)
+    # Tight solves, so that the models are compared and not the step errors: at
+    # the default tolerance F_2 is 0.2-0.4% from converged in each solve.
+    tight = {"rtol": 1e-5, "atol": 1e-5}
+    plain = by_name(
+        solve_eb(lcdm, SOLVE_K, SOLVE_A, keep=DIAG_KEEP, **tight), DIAG_KEEP
+    )
     batch = cosmologies_of(
         LCDM_OUTSIDE,
         {
@@ -708,7 +719,7 @@ def test_components_from_outside_leave_the_solve_unchanged():
         },
     )
     keep = OUTSIDE_KEEP
-    split = by_name(solve_eb(batch, SOLVE_K, SOLVE_A, keep=keep), keep)
+    split = by_name(solve_eb(batch, SOLVE_K, SOLVE_A, keep=keep, **tight), keep)
 
     # The same expansion: the conformal time, a state, comes out the same.
     # From a = 1e-6 on: the closed form it starts from counts the matter of
@@ -723,12 +734,10 @@ def test_components_from_outside_leave_the_solve_unchanged():
     np.testing.assert_allclose(split["delta_x"], split["delta_c"], rtol=1e-5)
     np.testing.assert_allclose(split["y_delta"], split["delta_c"], rtol=1e-5)
     # The initial states agree (the growing mode's om sums rho_matter, which
-    # both fluids contribute to), so what is left is the solver's: the
-    # smooth quantities to 1e-3, the oscillating photon quadrupole, stepped
-    # differently by a larger system, to a few times that.
-    for name, gate in (("delta_c", 1e-3), ("R", 1e-3), ("F_2", 5e-3)):
+    # both fluids contribute to), so what is left is the solver's.
+    for name in ("delta_c", "R", "F_2"):
         ours, theirs = split[name], plain[name]
-        assert np.abs(ours - theirs).max() < gate * np.abs(theirs).max(), name
+        assert np.abs(ours - theirs).max() < 1e-3 * np.abs(theirs).max(), name
 
     # t = int a dtau = int a / aH dln a, by the trapezoid rule on the host
     grid = np.geomspace(1.0e-9, 1.0, 20000)
@@ -746,7 +755,7 @@ def test_components_from_outside_leave_the_solve_unchanged():
         # one direction, so the model's one-column kernel
         def kept(value):
             return solve_eb(
-                batch.replace(**{name: value[0]}), SOLVE_K, SOLVE_A, keep=keep
+                batch.replace(**{name: value[0]}), SOLVE_K, SOLVE_A, keep=keep, **tight
             )
 
         return np.asarray(jax.jvp(kept, (x[name],), (jnp.ones_like(x[name]),))[1])
@@ -1005,17 +1014,19 @@ def test_solve_eb_comoving_curvature_is_conserved_outside_the_horizon():
 # --- The kernels a run builds.
 
 
-KERNEL_BUDGET = {"fast": 9, "all": 19}
+KERNEL_BUDGET = {"fast": 8, "all": 20}
 """The kernels a run may build: the fast suite's, and every test's.
 
 Fast, all LCDM's: ``P(k)`` plain, with one and with two sensitivity columns,
-``DIAG_KEEP`` plain, the history, and ``REIO_KEEP`` of ``LCDM_REIO``, all
+``DIAG_KEEP`` plain and the history, all
 with fused stages, and three more without: the test that compares two
 launches bit for bit turns ``FUSE_STAGES`` off. Slow
 adds ``P(k)`` with five columns, plain and one-column
-``P(k)`` of ``W0WACDM`` and ``LCDM_MNU``, one column of ``LCDM_REIO``, plain
-and one column of ``LCDM_OUTSIDE``, ``QCDM``, and plain ``P(k)`` of three
-massive-neutrino species."""
+``P(k)`` of ``W0WACDM`` and ``LCDM_MNU``, ``DIAG_KEEP`` with one column, plain
+and one column of ``LCDM_OUTSIDE``, ``QCDM``, plain ``P(k)`` of three
+massive-neutrino species, and ``R`` of LCDM with one column and with a pair of
+directions: the second derivatives need a quantity the hook computes, which
+``PK_KEEP``'s states are not."""
 
 
 @pytest.mark.gpu

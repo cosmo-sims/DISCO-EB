@@ -41,12 +41,5 @@ dictionary as input.
 
 ## Reionization
 
-`z_re` is the redshift of reionization, and defaults to 0. To compute the optical depth as an output, add
-{py:class}`~discoeb.components.recombination.ReionizationDepth` to the model
-and keep `kappa_reio`, whose value today is $\tau_\mathrm{reio}$:
-
-```python
-from discoeb.components.recombination import ReionizationDepth
-
-LCDM_REIO = LCDM.add(ReionizationDepth, name="LCDM+reio")
-```
+`z_re` is the redshift of reionization, and defaults to 0. To compute the optical depth as an output, keep
+`kappa_reio`, whose value today is $\tau_\mathrm{reio}$.

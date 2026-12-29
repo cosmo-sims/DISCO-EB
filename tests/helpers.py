@@ -25,7 +25,6 @@ from discoeb.components._component import (
     derivative,
 )
 from discoeb.components.gravity import H100_SQ
-from discoeb.components.recombination import ReionizationDepth
 from discoeb.components.species import (
     CosmologicalConstant,
     Fluid,
@@ -266,10 +265,6 @@ class SecondDarkMatter(Species):
 LCDM_X = LCDM.add(SecondDarkMatter, name="LCDM+x")
 
 
-LCDM_REIO = LCDM.add(ReionizationDepth, name="LCDM+reio")
-"""LCDM with the reionization depth as a state: ``tau_reio`` and the ``z_re`` derivative."""
-
-
 OMEGA_X = 0.08
 
 
@@ -450,6 +445,7 @@ DIAG_KEEP = (
     "cs2",
     "opacity",
     "kappa",
+    "kappa_reio",
     *PK_KEEP,
     "F_2",
     "N_15",
@@ -466,9 +462,6 @@ DIAG_A = np.geomspace(discoeb.A_START, 1.0, 2000)
 the start to today. A test that needs fewer reads a part of the result, and
 one whose grid must start after ``A_START`` passes ``DIAG_A[1:]``, to which
 ``solve_eb`` adds the start: 2000 saves either way."""
-
-REIO_KEEP = (*DIAG_KEEP, "kappa_reio")
-"""``DIAG_KEEP`` of :data:`LCDM_REIO`, with ``tau_reio``."""
 
 OUTSIDE_KEEP = (*DIAG_KEEP, "delta_x", "y_delta", "t")
 """``DIAG_KEEP`` of :data:`LCDM_OUTSIDE`, with the states it adds."""
@@ -709,7 +702,7 @@ MORE_PARAMETERS = {
     ),
     # z_re moves sum P(k) by 1.4e-5 of itself per unit: a step of 0.05 sits
     # in the converged solve's noise (2026-11-16)
-    "z_re": ("LCDM_REIO", {"z_re": 7.67}, 1.0, REIO_KEEP),
+    "z_re": ("LCDM", {"z_re": 7.67}, 1.0, DIAG_KEEP),
 }
 
 MORE_PARAMETER_CASES = [

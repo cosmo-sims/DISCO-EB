@@ -90,23 +90,12 @@ def _parameter_layout(model: type[Model], extra) -> ParameterLayout:
 
 
 BACKGROUND_NODES = 2048
-"""The most nodes a cosmology's background publishes for its wave modes: its start, its steps and :data:`NODE_TIMES`.
+"""The most nodes a cosmology's background publishes for its wave modes: its start and its steps.
 
 Left to its error control the background takes about 210 steps, more when
 differentiated. Each node holds the published quantities and their slopes,
 and a wave mode reads the cubic Hermite between two. A cosmology that runs
 out stops, and its wave modes with it."""
-
-NODE_TIMES = 512
-"""Scale factors, geometric from :data:`A_START` to 1, at which the background also publishes inside its steps.
-
-Its steps follow the thermal states, and reionization, which only the
-optical depth integrates, does not shorten them: across it a wave mode read
-the opacity between nodes far apart, and EE at l = 18 came out 0.9 percent
-from CLASS. Nodes 0.03 apart in ln a, from the background's continuous
-extension, leave it 0.39 percent off (128 LCDM cosmologies, CLASS's modes),
-and keep every gap below the 0.04 a wave mode needs to converge. 1024 gain
-nothing and cost 8 ms of a batch of 128 spectra."""
 
 FUSE_STAGES = True
 """Whether the perturbations take each stage's right-hand side straight into its rows (modax's ``fuse_stages``).
@@ -519,13 +508,20 @@ def _launch(
     One modax solve of two Rodas5P blocks. The first integrates the
     background states of each cosmology once (the rows go as ``k_idx *
     n_cosmo + cosmology_idx``, so the first ``n_cosmo`` hold every
-    cosmology) and publishes the perturbations' inputs at each of its steps
-    and at :data:`NODE_TIMES`. The second integrates the perturbations of
+    cosmology) and publishes the perturbations' inputs at each of its steps.
+    The second integrates the perturbations of
     every (wave mode, cosmology) pair as a ``(n_k, n_cosmo)`` ensemble, each
     reading its cosmology's background between those steps. modax runs the
     two in one launch. Every trajectory runs over the same span of the
     scale factor, ``t_span``. ``error_weights`` and ``thermo_weight`` weight
     the error norm (:func:`_error_weights`).
+
+    A derivative's steps differ from the plain solve's. Reionization hardly
+    moves the perturbations, so their own error estimate passes it in a step
+    or two and leaves ``dP/dz_re`` wrong. The wave modes therefore hold every
+    derivative to ``rtol`` relative to its own size too. The background does
+    not: single precision cannot resolve the smallest derivatives of the
+    recombination states, and :data:`REIO_ERROR_WEIGHT` covers ``z_re``.
 
     Returns ``(background, perturbations)``, the two blocks' outputs. The
     background's are modax's, one per cosmology, at the two ends of
@@ -590,7 +586,6 @@ def _launch(
             stage_loop=True,
         ),
         max_nodes=BACKGROUND_NODES,
-        node_times=np.geomspace(A_START, 1.0, NODE_TIMES),
         # the wave modes read its nodes: its saves are only for a caller who asks
         save_ends=not background_history,
     )
@@ -604,6 +599,7 @@ def _launch(
     perturbations = m.Block(
         kernels.perturbations,
         reads=background,
+        sens_error_control="scaled",
         sparsity=kernels.sparsity,
         method=method,
         save_hook=save_hook,

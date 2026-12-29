@@ -10,14 +10,12 @@ from helpers import (
     DIAG_A,
     DIAG_KEEP,
     HOST,
-    LCDM_REIO,
     LCDM_X,
     LCDM_XY,
     MODELS,
     N_PARAM,
     PARAM_COLUMNS,
     REFERENCE_COSMOLOGY,
-    REIO_KEEP,
     ConstantThermalHistory,
     X,
     Y,
@@ -1734,14 +1732,11 @@ def _class_tau_reio(z_re):
 def _late_histories(z_re):
     """``(a, visibility, late optical depth, tau_reio)`` after :data:`LATE` for each ``z_re``, from one launch.
 
-    Of LCDM with :class:`~discoeb.components.recombination.ReionizationDepth`,
-    whose state ``kappa_reio`` is ``tau_reio`` today.
+    The state ``kappa_reio`` is ``tau_reio`` today.
     """
 
     a, history = kernel_thermal_history(
         [{**REFERENCE_COSMOLOGY, "z_re": z} for z in z_re],
-        model=LCDM_REIO,
-        keep=REIO_KEEP,
     )
     late = a > LATE
     found = []

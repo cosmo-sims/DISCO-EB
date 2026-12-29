@@ -27,27 +27,28 @@ const_dens_fac = (
 
 const_c_Mpc_s = 9.71561189e-15  # Mpc/s
 
-THERMO_ERROR_WEIGHT = 1.0
+THERMO_ERROR_WEIGHT = 3.0
 """Weight of the background states (``tau``, ``kappa`` and the recombination
 code's own) in the error norm of the background block's steps, which keep
 their error below ``rtol / weight``. The block takes its own steps ahead of
 the perturbations, so the weight sets the thermal history's accuracy and
 the number of evaluations of its rates and leaves the perturbations' steps
-unchanged. ``P(k)`` does not change between 0.3 and 100. A weight of 0
-leaves the block's steps uncontrolled."""
+unchanged. ``P(k)`` does not change between 0.3 and 100. The CMB does: at 1
+TT at ``l = 2480`` is 0.25 percent from CLASS and EE at ``l = 2361`` 0.45,
+at 3 the worst of each is 0.14 and 0.35, and 10 and 30 gain 0.01 (128 LCDM
+cosmologies, 2026-12-28). A weight of 0 leaves the block's steps
+uncontrolled."""
 
 REIO_ERROR_WEIGHT = 1.0e4
-"""Weight of ``kappa_reio`` (:class:`ReionizationDepth`) in the error norm.
+"""Weight of ``kappa_reio`` (:class:`Recombination`) in the error norm.
 
-Reionization's step is 0.5 wide in ``z``, ~150 Mpc of conformal time. At
-the block's weight the steps across it resolve ``tau_reio`` (to 2e-4) but
+Reionization's step is 0.5 wide in ``z``, ~150 Mpc of conformal time, and
+no other background state changes there by more than its tolerance: without
+this one the steps pass over it, and EE at ``l = 18`` comes out 0.9 percent
+from CLASS. ``kappa_reio`` changes only there, so its weight refines only
+those steps. At the block's weight they resolve ``tau_reio`` (to 2e-4) but
 not its derivative in ``z_re``, which the sensitivities carry without error
-control: ``d tau_reio / d z_re`` comes out 6 percent high and ``dP/dz_re``
-3 percent off. ``kappa_reio`` changes only there, so its weight refines
-only those steps, and at 1e4 the derivative is converged. It costs a P(k)
-batch with reionization 14 percent, and every launch of a model with the
-state pays it. The state itself costs 4 to 7 percent of a solve, so a model
-adds it as a component."""
+control, and at 1e4 that is converged."""
 
 AKTHOM_PER_OMEGAB_H0SQ = 2.3038921003709498e-9
 """``n_H sigma_T c / (H_0 units)``: ``kappa' = x_e akthom / a^2`` with
@@ -118,13 +119,17 @@ class Recombination(Component):
     radiation era's closed form, and its value today is the conformal age.
     ``kappa`` integrates the opacity from ``a = 6e-4`` on, and DISCO-CMB
     forms the visibility ``kappa'(tau) exp(-(kappa(tau_0) - kappa(tau)))``
-    from it. Nothing marks these states as the background: their rates read
+    from it. ``kappa_reio`` integrates the opacity of the electrons
+    reionization frees: its value today is ``tau_reio``, and it is what
+    makes the solver resolve reionization (:data:`REIO_ERROR_WEIGHT`).
+    Nothing marks these states as the background: their rates read
     no wave number, and :meth:`Equations.stages
     <discoeb.components._component.Equations.stages>` finds that.
     """
 
     tau = State(initial=_tau_initial)
     kappa = State()
+    kappa_reio = State()
 
     # The rates read Y_He, T_cmb and omega_b, which the species declare.
     z_re: ArrayLike = Parameter(0.0)
@@ -200,24 +205,16 @@ class Recombination(Component):
         on = 1.0 if a > 6.0e-4 else 0.0
         return opacity * on
 
-
-class ReionizationDepth(Component):
-    """The optical depth of reionization as a state: ``kappa_reio``, whose value today is ``tau_reio``.
-
-    A model adds it to read ``tau_reio`` off a solve or to differentiate in
-    the reionization redshift, ``LCDM.add(ReionizationDepth, name=...)``.
-    ``kappa_reio`` integrates the opacity of the electrons reionization frees,
-    a background state beside :class:`Recombination`'s. A launch weights
-    it (:data:`REIO_ERROR_WEIGHT`) so that the steps resolve the
-    reionization step's derivative in ``z_re``. Without the state the
-    derivative is inaccurate.
-    """
-
-    kappa_reio = State()
-
     @derivative("kappa_reio")
     def reionization_depth(self, xe_reio, akthom, a):
         """The opacity of the electrons reionization frees, whose integral is ``tau_reio``."""
         inv_a = 1.0 / a
         inv_a2 = inv_a * inv_a
         return xe_reio * akthom * inv_a2
+
+
+class ReionizationDepth(Component):
+    """Nothing: :class:`Recombination` holds ``kappa_reio``, which this component once added.
+
+    It stays so that ``LCDM.add(ReionizationDepth, name=...)`` still works.
+    """

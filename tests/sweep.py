@@ -77,7 +77,7 @@ def _matter_power_and_steps(model, cosmologies, **options):
     """``P(k)`` at :data:`SWEEP_K` through ``solve_eb``, and each trajectory's step count.
 
     The steps come from a second launch of the same trajectories with the
-    same settings and the same hook, so on the same kernel, whose modax call
+    same settings, hook and states it reads, so on the same kernel, whose modax call
     returns them: ``(n_k, n_cosmologies)`` loop steps, which stop at
     ``max_steps``.
     """
@@ -85,7 +85,7 @@ def _matter_power_and_steps(model, cosmologies, **options):
     import jax
     from helpers import _solve_batch
 
-    from discoeb.solver._kernel import _keep_hook
+    from discoeb.solver._kernel import _hook_reads, _keep_hook
 
     options.setdefault("thermo_weight", MATTER_THERMO_WEIGHT)
     batch = cosmologies_of(model, cosmologies)
@@ -95,6 +95,9 @@ def _matter_power_and_steps(model, cosmologies, **options):
         batch,
         SWEEP_K,
         save_hook=_keep_hook(model.resolved(), (), PK_KEEP),
+        save_states=_hook_reads(
+            model.resolved(), (), PK_KEEP, len(model.state_names())
+        ),
         save_history=False,
         return_stats=True,
         **options,
