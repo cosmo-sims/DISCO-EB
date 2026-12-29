@@ -5,6 +5,30 @@ Releases are cut by python-semantic-release from the Conventional Commits on
 
 <!-- version list -->
 
+## v2.8.0 (2026-12-29)
+
+### Build System
+
+- **deps**: Require modax-solvers 0.10.0
+  ([`a75713e`](https://github.com/cosmo-sims/DISCO-EB/commit/a75713e4dd48507d6601f389dac2fdf2a6059ec8))
+
+### Features
+
+- Hold P(k) derivatives to the solve tolerance
+  ([`6f17125`](https://github.com/cosmo-sims/DISCO-EB/commit/6f1712584853e3ef6bc1f8ee1a8fbc9d149d370b))
+
+### Testing
+
+- Accept the wrapped error on Python 3.10
+  ([`620ca31`](https://github.com/cosmo-sims/DISCO-EB/commit/620ca314370cf18abbfc6c74d7eb2be223ba857f))
+
+- Hold P(k)'s background to weight 0.3
+  ([`51ff9ac`](https://github.com/cosmo-sims/DISCO-EB/commit/51ff9ace4dcc83fbb1a1bc7967570486455274e5))
+
+- Keep the field's slopes in single precision
+  ([`dd79a11`](https://github.com/cosmo-sims/DISCO-EB/commit/dd79a11c5c19fb140311ab44e8b6162e9dc62d24))
+
+
 ## v2.7.0 (2026-12-26)
 
 ### Build System
