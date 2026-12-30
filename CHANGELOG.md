@@ -5,6 +5,14 @@ Releases are cut by python-semantic-release from the Conventional Commits on
 
 <!-- version list -->
 
+## v2.8.1 (2026-12-30)
+
+### Bug Fixes
+
+- **deps**: Replace numba-enzyme-cuda by numzyme
+  ([`5d6aec3`](https://github.com/cosmo-sims/DISCO-EB/commit/5d6aec3099efe036de117ba96c9855c4735c49be))
+
+
 ## v2.8.0 (2026-12-29)
 
 ### Build System
