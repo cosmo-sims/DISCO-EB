@@ -1103,10 +1103,10 @@ dependencies = [
     { name = "jax", version = "0.6.2", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.11'" },
     { name = "jax", version = "0.10.2", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.11'" },
     { name = "modax-solvers" },
-    { name = "numba-enzyme-cuda" },
     { name = "numpy", version = "2.2.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.11'" },
     { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version == '3.11.*'" },
     { name = "numpy", version = "2.5.4", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
+    { name = "numzyme" },
     { name = "typing-extensions", marker = "python_full_version < '3.11'" },
 ]
 
@@ -1160,11 +1160,11 @@ requires-dist = [
     { name = "jax", specifier = ">=0.6.2" },
     { name = "jax", extras = ["cuda12"], marker = "extra == 'cuda12'", specifier = ">=0.6.2" },
     { name = "jax", extras = ["cuda13"], marker = "python_full_version >= '3.11' and extra == 'cuda13'", specifier = ">=0.9.1" },
-    { name = "modax-solvers", specifier = ">=0.10.0" },
-    { name = "modax-solvers", extras = ["cpu"], marker = "extra == 'cpu'", specifier = ">=0.10.0" },
-    { name = "modax-solvers", extras = ["hip"], marker = "extra == 'hip'", specifier = ">=0.10.0" },
-    { name = "numba-enzyme-cuda", specifier = ">=0.5.0" },
+    { name = "modax-solvers", specifier = ">=0.11.0" },
+    { name = "modax-solvers", extras = ["cpu"], marker = "extra == 'cpu'", specifier = ">=0.11.0" },
+    { name = "modax-solvers", extras = ["hip"], marker = "extra == 'hip'", specifier = ">=0.11.0" },
     { name = "numpy", specifier = ">=2.2.6" },
+    { name = "numzyme", specifier = ">=0.5.0" },
     { name = "typing-extensions", marker = "python_full_version < '3.11'", specifier = ">=4.1" },
 ]
 provides-extras = ["cuda12", "cuda13", "cpu", "hip"]
@@ -2604,7 +2604,7 @@ wheels = [
 
 [[package]]
 name = "modax-solvers"
-version = "0.10.0"
+version = "0.11.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "cuda-toolkit", version = "13.2.1", source = { registry = "https://pypi.org/simple" }, extra = ["nvvm"], marker = "python_full_version >= '3.11' and sys_platform != 'darwin'" },
@@ -2617,17 +2617,17 @@ dependencies = [
     { name = "numba-cuda-mlir", marker = "sys_platform != 'darwin'" },
     { name = "numba-cuda-mlir", extra = ["cu12"], marker = "python_full_version < '3.11' and sys_platform != 'darwin'" },
     { name = "numba-cuda-mlir", extra = ["cu13"], marker = "python_full_version >= '3.11' and sys_platform != 'darwin'" },
-    { name = "numba-enzyme-cuda", marker = "sys_platform != 'darwin'" },
     { name = "numpy", version = "2.2.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.11'" },
     { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version == '3.11.*'" },
     { name = "numpy", version = "2.5.4", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
+    { name = "numzyme", marker = "sys_platform != 'darwin'" },
     { name = "scipy", version = "1.15.3", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.11'" },
     { name = "scipy", version = "1.17.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version == '3.11.*'" },
     { name = "scipy", version = "1.18.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/70/7d/6fd9035b4f1dd439f73177a80f2765ea2a54cae54105f626a6e9dffd4469/modax_solvers-0.10.0.tar.gz", hash = "sha256:98837b40b0e84f151fb3f6d9646b0f9484291861d6f3c16a9c0b02cceb096ecf", size = 198080, upload-time = "2026-12-29T18:03:18.51Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/ad/a1/6c55416a099b10ef3a3ef278311b268d34ab78aeb90399f867082ba64b38/modax_solvers-0.11.0.tar.gz", hash = "sha256:5e669b6f57fc5762e757a641053f9c6170aaea9a659ad2cb6b69fd4e078a26ae", size = 197863, upload-time = "2026-12-30T13:59:52.589Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/ba/0e/d827f3ba6cc8d9d1fcb208f253267bff0e122a62b03a1f6c350add0b4ca9/modax_solvers-0.10.0-py3-none-any.whl", hash = "sha256:d512b53a66799b73e3fc60f3e130b8bf3772b08411925e4ad0ceb6d8ee643b0b", size = 155622, upload-time = "2026-12-29T18:03:17.245Z" },
+    { url = "https://files.pythonhosted.org/packages/4d/ec/c8ca21d761e6c8e255057a92d7973cfb3c33b93284e10b734f2862e82c33/modax_solvers-0.11.0-py3-none-any.whl", hash = "sha256:420ef0a581f0459dcb7fa6e07f364425a116dcc4003152250dfd3b574319131b", size = 155558, upload-time = "2026-12-30T13:59:51.151Z" },
 ]
 
 [package.optional-dependencies]
@@ -2894,19 +2894,6 @@ cu13 = [
 ]
 
 [[package]]
-name = "numba-enzyme-cuda"
-version = "0.5.0"
-source = { registry = "https://pypi.org/simple" }
-dependencies = [
-    { name = "llvmlite" },
-    { name = "numba" },
-]
-sdist = { url = "https://files.pythonhosted.org/packages/e8/eb/c8351158e23adfd38b83bc18a8265d42a377b66106c5b5f21bcec9a007a7/numba_enzyme_cuda-0.5.0.tar.gz", hash = "sha256:9400eba65557381ad7bc29c0de63ab1c068063f464ed3020071a8ce59519524b", size = 190685, upload-time = "2026-12-26T12:38:07.244Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/29/f7/65bf1b23d1168a41ade422a09d9576c7bde1f93c408bcdb6162c910d6734/numba_enzyme_cuda-0.5.0-py3-none-manylinux_2_34_x86_64.whl", hash = "sha256:5ebb543307e660381b5e2d0bc2afb32e3658f382eb3ca0598b0e2277eccf7ced", size = 56105986, upload-time = "2026-12-26T12:38:04.605Z" },
-]
-
-[[package]]
 name = "numba-hip"
 version = "0.2.1"
 source = { registry = "https://pypi.org/simple" }
@@ -3151,6 +3138,19 @@ wheels = [
     { url = "https://files.pythonhosted.org/packages/b7/b5/4da41c328788f575838f97a098fe8ca691ebc6f6fd73ad4a262ee40b184d/numpy-2.5.4-cp315-cp315t-win32.whl", hash = "sha256:ad62a416ddcf863bf44bba76fbf6b53366ab0692e294f51cae4b5fbe0d246788", size = 6335804, upload-time = "2026-10-10T20:05:19.921Z" },
     { url = "https://files.pythonhosted.org/packages/98/94/6482ddfa3d312490cb9358f375bf2ad56427dbea8769187158e94d653753/numpy-2.5.4-cp315-cp315t-win_amd64.whl", hash = "sha256:38f47be9f74ab870d2633b5456ae519c43758a8d1fd05342f0ce4ecc034396ee", size = 12890095, upload-time = "2026-10-10T20:05:21.875Z" },
     { url = "https://files.pythonhosted.org/packages/48/7f/c2d1b436b6e7cfebac140c2579a298344b85f2991a2ce5c3615cefb29400/numpy-2.5.4-cp315-cp315t-win_arm64.whl", hash = "sha256:7a14a461d9340f1b46b8648578aed9cdb8b3b018a8fac6c1dde2c9192a01a87f", size = 10883718, upload-time = "2026-10-10T20:05:28.547Z" },
+]
+
+[[package]]
+name = "numzyme"
+version = "0.5.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "llvmlite" },
+    { name = "numba" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/d9/53/f9b2e3afdde1dc2c08a52df5e8b04b4d8b9582d778623a229c579540a811/numzyme-0.5.0.tar.gz", hash = "sha256:8a039ada236c79c389f2bf1eeef081a878a313748a69cf86a0c93a7ae084e8d1", size = 205734, upload-time = "2026-12-29T21:37:36.517Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/d2/8f/9b5ae5e11f9a7900c74049a07ed6bad5260533a068c53ec331031e186ca9/numzyme-0.5.0-py3-none-manylinux_2_34_x86_64.whl", hash = "sha256:9eab2fa2ac9467006c225643c6fea4938ed980abc3eff80268e635cce0028416", size = 56106287, upload-time = "2026-12-29T21:37:33.365Z" },
 ]
 
 [[package]]

@@ -67,14 +67,13 @@ uv run --no-sync sphinx-build -W docs docs/_build/html   # as CI builds it
 ```
 
 Requires Python >= 3.10 (`.python-version` pins 3.13). modax-solvers and
-numba-enzyme-cuda come from PyPI, modax at 0.10.0 or later, the first
-release with `sens_error_control="scaled"`. To develop against a modax checkout,
-`uv pip install --no-deps -e ../modax`, which the next `uv sync` undoes. Never
-replace `site-packages/numba_enzyme` by a
-symlink into a checkout, since a later sync uninstalls through it.
-numba-enzyme-cuda's CPU-only cap on numba and llvmlite is lifted by
-`override-dependencies`, since the project's environment uses the CUDA
-backend.
+numzyme come from PyPI, modax at 0.11.0 or later, the first release that
+takes its derivatives from numzyme (`numba-enzyme-cuda` before). To develop
+against a modax checkout, `uv pip install --no-deps -e ../modax`, which the
+next `uv sync` undoes. Never replace `site-packages/numzyme` by a symlink
+into a checkout, since a later sync uninstalls through it. numzyme's CPU-only
+cap on numba and llvmlite is lifted by `override-dependencies`, since the
+project's environment uses the CUDA backend.
 
 The solve also runs on the CPU, through modax's CPU target
 (`MODAX_TARGET=cpu`, or no numba-CUDA installed). Its Enzyme derivatives
@@ -222,7 +221,7 @@ solve_eb`).
   plain helpers it calls, compiled the same way. `build_function(outputs,
   inputs=, params=, states=)` generates a device function returning a tuple
   of quantities or state elements, the save hooks' building block. Loops
-  over multipoles are ordinary loops, which numba-enzyme's `O3` pre-pass
+  over multipoles are ordinary loops, which numzyme's `O3` pre-pass
   unrolls. A local array's size must be a literal.
 - `Component.named("x")` is a cached subclass whose states, parameters and
   quantities carry the prefix `x_`, so a model may list one component
@@ -444,7 +443,7 @@ solve_eb`).
   LCDM, which cancel at low `k`: the NUTS gradient of 2 massive-neutrino
   cosmologies took 6.4 s that way and 0.68 s this way (8 cosmologies ran
   out of memory before, 0.92 s now). `jit` must sit outside it.
-- Second derivatives (2026-12-13, needs the modax and numba-enzyme
+- Second derivatives (2026-12-13, needs the modax and numzyme
   releases with second-order sensitivities): `jax.hessian` and
   `jax.jacfwd(jax.jacfwd(f))` of a solve integrate a column per pair of
   directions in both blocks; reverse mode outermost raises. They are
@@ -452,7 +451,7 @@ solve_eb`).
   third forward sweep, with no finite difference and no term left out
   (the user's decision; both shortcuts were tried and removed). In
   float32 that sweep was NaN throughout for two reasons in Enzyme's
-  quotient rule, which numba-enzyme now avoids at the third level by
+  quotient rule, which numzyme now avoids at the third level by
   spelling `a / b` as `a * pow(b, -1)` and `a / C` as `a * (1 / C)`:
   `1 / a` at 2e-7 divided by `a^8`, and the Doppler width's constant
   6e-10 by its eighth power, a literal zero. One expression of RECFAST
